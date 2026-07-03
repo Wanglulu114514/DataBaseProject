@@ -1,0 +1,1618 @@
+2026-07-03 16:43:22 | WARNING  | app | ⚠ JWT_SECRET_KEY 未设置，已自动生成随机密钥（5db5620f...）。生产环境请通过环境变量 JWT_SECRET_KEY 固定设置。
+2026-07-03 16:43:22 | INFO     | app | Flask 应用启动，共注册 99 条路由
+2026-07-03 16:43:23 | WARNING  | app | ⚠ JWT_SECRET_KEY 未设置，已自动生成随机密钥（9f367150...）。生产环境请通过环境变量 JWT_SECRET_KEY 固定设置。
+2026-07-03 16:43:24 | INFO     | app | Flask 应用启动，共注册 99 条路由
+2026-07-03 16:43:24 | WARNING  | werkzeug |  * Debugger is active!
+2026-07-03 16:43:41 | ERROR    | app | 全局异常: Could not locate any relevant foreign key columns for primary join condition 'score.student_id = defense_score_detail.student_id' on relationship Score.defense_details.  Ensure that referencing columns are associated with a ForeignKey or ForeignKeyConstraint, or are annotated in the join condition with the foreign() annotation.
+Traceback (most recent call last):
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\22927\Desktop\实验课\数据库系统\backend\routes\auth.py", line 48, in login
+    user = Admin.query.filter_by(account=account).first()
+           ^^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask_sqlalchemy\model.py", line 22, in __get__
+    return cls.query_class(
+           ~~~~~~~~~~~~~~~^
+        cls, session=cls.__fsa__.session()  # type: ignore[arg-type]
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\query.py", line 275, in __init__
+    self._set_entities(entities)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\query.py", line 288, in _set_entities
+    coercions.expect(
+    ~~~~~~~~~~~~~~~~^
+        roles.ColumnsClauseRole,
+        ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        post_inspect=True,
+        ^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\sql\coercions.py", line 388, in expect
+    insp._post_inspect
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\util\langhelpers.py", line 1253, in __get__
+    obj.__dict__[self.__name__] = result = self.fget(obj)
+                                           ~~~~~~~~~^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\mapper.py", line 2722, in _post_inspect
+    self._check_configure()
+    ~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\mapper.py", line 2399, in _check_configure
+    _configure_registries({self.registry}, cascade=True)
+    ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\mapper.py", line 4215, in _configure_registries
+    _do_configure_registries(registries, cascade)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\mapper.py", line 4256, in _do_configure_registries
+    mapper._post_configure_properties()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\mapper.py", line 2416, in _post_configure_properties
+    prop.init()
+    ~~~~~~~~~^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\interfaces.py", line 589, in init
+    self.do_init()
+    ~~~~~~~~~~~~^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\relationships.py", line 1644, in do_init
+    self._setup_join_conditions()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\relationships.py", line 1884, in _setup_join_conditions
+    self._join_condition = jc = JoinCondition(
+                                ~~~~~~~~~~~~~^
+        parent_persist_selectable=self.parent.persist_selectable,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<14 lines>...
+        can_be_synced_fn=self._columns_are_mapped,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\relationships.py", line 2319, in __init__
+    self._check_foreign_cols(self.primaryjoin, True)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\relationships.py", line 2962, in _check_foreign_cols
+    raise sa_exc.ArgumentError(err)
+sqlalchemy.exc.ArgumentError: Could not locate any relevant foreign key columns for primary join condition 'score.student_id = defense_score_detail.student_id' on relationship Score.defense_details.  Ensure that referencing columns are associated with a ForeignKey or ForeignKeyConstraint, or are annotated in the join condition with the foreign() annotation.
+2026-07-03 16:43:41 | WARNING  | app | POST /api/auth/login  →  500  (58.9 ms)
+2026-07-03 16:44:05 | ERROR    | app | 全局异常: One or more mappers failed to initialize - can't proceed with initialization of other mappers. Triggering mapper: 'Mapper[Score(score)]'. Original exception was: Could not locate any relevant foreign key columns for primary join condition 'score.student_id = defense_score_detail.student_id' on relationship Score.defense_details.  Ensure that referencing columns are associated with a ForeignKey or ForeignKeyConstraint, or are annotated in the join condition with the foreign() annotation.
+Traceback (most recent call last):
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\22927\Desktop\实验课\数据库系统\backend\routes\auth.py", line 48, in login
+    user = Admin.query.filter_by(account=account).first()
+           ^^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask_sqlalchemy\model.py", line 22, in __get__
+    return cls.query_class(
+           ~~~~~~~~~~~~~~~^
+        cls, session=cls.__fsa__.session()  # type: ignore[arg-type]
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\query.py", line 275, in __init__
+    self._set_entities(entities)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\query.py", line 288, in _set_entities
+    coercions.expect(
+    ~~~~~~~~~~~~~~~~^
+        roles.ColumnsClauseRole,
+        ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        post_inspect=True,
+        ^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\sql\coercions.py", line 388, in expect
+    insp._post_inspect
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\util\langhelpers.py", line 1253, in __get__
+    obj.__dict__[self.__name__] = result = self.fget(obj)
+                                           ~~~~~~~~~^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\mapper.py", line 2722, in _post_inspect
+    self._check_configure()
+    ~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\mapper.py", line 2399, in _check_configure
+    _configure_registries({self.registry}, cascade=True)
+    ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\mapper.py", line 4215, in _configure_registries
+    _do_configure_registries(registries, cascade)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\mapper.py", line 4252, in _do_configure_registries
+    raise e
+sqlalchemy.exc.InvalidRequestError: One or more mappers failed to initialize - can't proceed with initialization of other mappers. Triggering mapper: 'Mapper[Score(score)]'. Original exception was: Could not locate any relevant foreign key columns for primary join condition 'score.student_id = defense_score_detail.student_id' on relationship Score.defense_details.  Ensure that referencing columns are associated with a ForeignKey or ForeignKeyConstraint, or are annotated in the join condition with the foreign() annotation.
+2026-07-03 16:44:05 | WARNING  | app | POST /api/auth/login  →  500  (5.6 ms)
+2026-07-03 16:44:06 | ERROR    | app | 全局异常: One or more mappers failed to initialize - can't proceed with initialization of other mappers. Triggering mapper: 'Mapper[Score(score)]'. Original exception was: Could not locate any relevant foreign key columns for primary join condition 'score.student_id = defense_score_detail.student_id' on relationship Score.defense_details.  Ensure that referencing columns are associated with a ForeignKey or ForeignKeyConstraint, or are annotated in the join condition with the foreign() annotation.
+Traceback (most recent call last):
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\22927\Desktop\实验课\数据库系统\backend\routes\auth.py", line 48, in login
+    user = Admin.query.filter_by(account=account).first()
+           ^^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask_sqlalchemy\model.py", line 22, in __get__
+    return cls.query_class(
+           ~~~~~~~~~~~~~~~^
+        cls, session=cls.__fsa__.session()  # type: ignore[arg-type]
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\query.py", line 275, in __init__
+    self._set_entities(entities)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\query.py", line 288, in _set_entities
+    coercions.expect(
+    ~~~~~~~~~~~~~~~~^
+        roles.ColumnsClauseRole,
+        ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        post_inspect=True,
+        ^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\sql\coercions.py", line 388, in expect
+    insp._post_inspect
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\util\langhelpers.py", line 1253, in __get__
+    obj.__dict__[self.__name__] = result = self.fget(obj)
+                                           ~~~~~~~~~^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\mapper.py", line 2722, in _post_inspect
+    self._check_configure()
+    ~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\mapper.py", line 2399, in _check_configure
+    _configure_registries({self.registry}, cascade=True)
+    ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\mapper.py", line 4215, in _configure_registries
+    _do_configure_registries(registries, cascade)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\mapper.py", line 4252, in _do_configure_registries
+    raise e
+sqlalchemy.exc.InvalidRequestError: One or more mappers failed to initialize - can't proceed with initialization of other mappers. Triggering mapper: 'Mapper[Score(score)]'. Original exception was: Could not locate any relevant foreign key columns for primary join condition 'score.student_id = defense_score_detail.student_id' on relationship Score.defense_details.  Ensure that referencing columns are associated with a ForeignKey or ForeignKeyConstraint, or are annotated in the join condition with the foreign() annotation.
+2026-07-03 16:44:06 | WARNING  | app | POST /api/auth/login  →  500  (4.3 ms)
+2026-07-03 16:44:52 | WARNING  | app | ⚠ JWT_SECRET_KEY 未设置，已自动生成随机密钥（58f62c31...）。生产环境请通过环境变量 JWT_SECRET_KEY 固定设置。
+2026-07-03 16:44:52 | INFO     | app | Flask 应用启动，共注册 99 条路由
+2026-07-03 16:44:52 | WARNING  | werkzeug |  * Debugger is active!
+2026-07-03 16:44:55 | WARNING  | app | ⚠ JWT_SECRET_KEY 未设置，已自动生成随机密钥（47db0cd6...）。生产环境请通过环境变量 JWT_SECRET_KEY 固定设置。
+2026-07-03 16:44:55 | INFO     | app | Flask 应用启动，共注册 99 条路由
+2026-07-03 16:44:55 | WARNING  | werkzeug |  * Debugger is active!
+2026-07-03 16:45:03 | WARNING  | app | ⚠ JWT_SECRET_KEY 未设置，已自动生成随机密钥（12b5e230...）。生产环境请通过环境变量 JWT_SECRET_KEY 固定设置。
+2026-07-03 16:45:03 | INFO     | app | Flask 应用启动，共注册 99 条路由
+2026-07-03 16:45:03 | WARNING  | werkzeug |  * Debugger is active!
+2026-07-03 16:46:31 | ERROR    | app | 全局异常: back_populates on relationship 'Score.defense_details' refers to attribute 'DefenseScoreDetail.score' that is not a relationship.  The back_populates parameter should refer to the name of a relationship on the target class.
+Traceback (most recent call last):
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\22927\Desktop\实验课\数据库系统\backend\routes\auth.py", line 48, in login
+    user = Admin.query.filter_by(account=account).first()
+           ^^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask_sqlalchemy\model.py", line 22, in __get__
+    return cls.query_class(
+           ~~~~~~~~~~~~~~~^
+        cls, session=cls.__fsa__.session()  # type: ignore[arg-type]
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\query.py", line 275, in __init__
+    self._set_entities(entities)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\query.py", line 288, in _set_entities
+    coercions.expect(
+    ~~~~~~~~~~~~~~~~^
+        roles.ColumnsClauseRole,
+        ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        post_inspect=True,
+        ^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\sql\coercions.py", line 388, in expect
+    insp._post_inspect
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\util\langhelpers.py", line 1253, in __get__
+    obj.__dict__[self.__name__] = result = self.fget(obj)
+                                           ~~~~~~~~~^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\mapper.py", line 2722, in _post_inspect
+    self._check_configure()
+    ~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\mapper.py", line 2399, in _check_configure
+    _configure_registries({self.registry}, cascade=True)
+    ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\mapper.py", line 4215, in _configure_registries
+    _do_configure_registries(registries, cascade)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\mapper.py", line 4256, in _do_configure_registries
+    mapper._post_configure_properties()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\mapper.py", line 2416, in _post_configure_properties
+    prop.init()
+    ~~~~~~~~~^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\interfaces.py", line 589, in init
+    self.do_init()
+    ~~~~~~~~~~~~^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\relationships.py", line 1647, in do_init
+    self._generate_backref()
+    ~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\relationships.py", line 2133, in _generate_backref
+    self._add_reverse_property(self.back_populates)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\relationships.py", line 1580, in _add_reverse_property
+    raise sa_exc.InvalidRequestError(
+    ...<4 lines>...
+    )
+sqlalchemy.exc.InvalidRequestError: back_populates on relationship 'Score.defense_details' refers to attribute 'DefenseScoreDetail.score' that is not a relationship.  The back_populates parameter should refer to the name of a relationship on the target class.
+2026-07-03 16:46:31 | WARNING  | app | POST /api/auth/login  →  500  (65.7 ms)
+2026-07-03 16:46:33 | ERROR    | app | 全局异常: One or more mappers failed to initialize - can't proceed with initialization of other mappers. Triggering mapper: 'Mapper[Score(score)]'. Original exception was: back_populates on relationship 'Score.defense_details' refers to attribute 'DefenseScoreDetail.score' that is not a relationship.  The back_populates parameter should refer to the name of a relationship on the target class.
+Traceback (most recent call last):
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\22927\Desktop\实验课\数据库系统\backend\routes\auth.py", line 48, in login
+    user = Admin.query.filter_by(account=account).first()
+           ^^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask_sqlalchemy\model.py", line 22, in __get__
+    return cls.query_class(
+           ~~~~~~~~~~~~~~~^
+        cls, session=cls.__fsa__.session()  # type: ignore[arg-type]
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\query.py", line 275, in __init__
+    self._set_entities(entities)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\query.py", line 288, in _set_entities
+    coercions.expect(
+    ~~~~~~~~~~~~~~~~^
+        roles.ColumnsClauseRole,
+        ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        post_inspect=True,
+        ^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\sql\coercions.py", line 388, in expect
+    insp._post_inspect
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\util\langhelpers.py", line 1253, in __get__
+    obj.__dict__[self.__name__] = result = self.fget(obj)
+                                           ~~~~~~~~~^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\mapper.py", line 2722, in _post_inspect
+    self._check_configure()
+    ~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\mapper.py", line 2399, in _check_configure
+    _configure_registries({self.registry}, cascade=True)
+    ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\mapper.py", line 4215, in _configure_registries
+    _do_configure_registries(registries, cascade)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\mapper.py", line 4252, in _do_configure_registries
+    raise e
+sqlalchemy.exc.InvalidRequestError: One or more mappers failed to initialize - can't proceed with initialization of other mappers. Triggering mapper: 'Mapper[Score(score)]'. Original exception was: back_populates on relationship 'Score.defense_details' refers to attribute 'DefenseScoreDetail.score' that is not a relationship.  The back_populates parameter should refer to the name of a relationship on the target class.
+2026-07-03 16:46:33 | WARNING  | app | POST /api/auth/login  →  500  (4.7 ms)
+2026-07-03 16:46:34 | ERROR    | app | 全局异常: One or more mappers failed to initialize - can't proceed with initialization of other mappers. Triggering mapper: 'Mapper[Score(score)]'. Original exception was: back_populates on relationship 'Score.defense_details' refers to attribute 'DefenseScoreDetail.score' that is not a relationship.  The back_populates parameter should refer to the name of a relationship on the target class.
+Traceback (most recent call last):
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\22927\Desktop\实验课\数据库系统\backend\routes\auth.py", line 48, in login
+    user = Admin.query.filter_by(account=account).first()
+           ^^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask_sqlalchemy\model.py", line 22, in __get__
+    return cls.query_class(
+           ~~~~~~~~~~~~~~~^
+        cls, session=cls.__fsa__.session()  # type: ignore[arg-type]
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\query.py", line 275, in __init__
+    self._set_entities(entities)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\query.py", line 288, in _set_entities
+    coercions.expect(
+    ~~~~~~~~~~~~~~~~^
+        roles.ColumnsClauseRole,
+        ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        post_inspect=True,
+        ^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\sql\coercions.py", line 388, in expect
+    insp._post_inspect
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\util\langhelpers.py", line 1253, in __get__
+    obj.__dict__[self.__name__] = result = self.fget(obj)
+                                           ~~~~~~~~~^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\mapper.py", line 2722, in _post_inspect
+    self._check_configure()
+    ~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\mapper.py", line 2399, in _check_configure
+    _configure_registries({self.registry}, cascade=True)
+    ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\mapper.py", line 4215, in _configure_registries
+    _do_configure_registries(registries, cascade)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\mapper.py", line 4252, in _do_configure_registries
+    raise e
+sqlalchemy.exc.InvalidRequestError: One or more mappers failed to initialize - can't proceed with initialization of other mappers. Triggering mapper: 'Mapper[Score(score)]'. Original exception was: back_populates on relationship 'Score.defense_details' refers to attribute 'DefenseScoreDetail.score' that is not a relationship.  The back_populates parameter should refer to the name of a relationship on the target class.
+2026-07-03 16:46:34 | WARNING  | app | POST /api/auth/login  →  500  (4.9 ms)
+2026-07-03 16:46:40 | WARNING  | app | ⚠ JWT_SECRET_KEY 未设置，已自动生成随机密钥（cf6648e6...）。生产环境请通过环境变量 JWT_SECRET_KEY 固定设置。
+2026-07-03 16:46:40 | INFO     | app | Flask 应用启动，共注册 99 条路由
+2026-07-03 16:46:41 | WARNING  | app | ⚠ JWT_SECRET_KEY 未设置，已自动生成随机密钥（f7e7b7b2...）。生产环境请通过环境变量 JWT_SECRET_KEY 固定设置。
+2026-07-03 16:46:42 | INFO     | app | Flask 应用启动，共注册 99 条路由
+2026-07-03 16:46:42 | WARNING  | werkzeug |  * Debugger is active!
+2026-07-03 16:46:42 | ERROR    | app | 全局异常: back_populates on relationship 'Score.defense_details' refers to attribute 'DefenseScoreDetail.score' that is not a relationship.  The back_populates parameter should refer to the name of a relationship on the target class.
+Traceback (most recent call last):
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\22927\Desktop\实验课\数据库系统\backend\routes\auth.py", line 48, in login
+    user = Admin.query.filter_by(account=account).first()
+           ^^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask_sqlalchemy\model.py", line 22, in __get__
+    return cls.query_class(
+           ~~~~~~~~~~~~~~~^
+        cls, session=cls.__fsa__.session()  # type: ignore[arg-type]
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\query.py", line 275, in __init__
+    self._set_entities(entities)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\query.py", line 288, in _set_entities
+    coercions.expect(
+    ~~~~~~~~~~~~~~~~^
+        roles.ColumnsClauseRole,
+        ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        post_inspect=True,
+        ^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\sql\coercions.py", line 388, in expect
+    insp._post_inspect
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\util\langhelpers.py", line 1253, in __get__
+    obj.__dict__[self.__name__] = result = self.fget(obj)
+                                           ~~~~~~~~~^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\mapper.py", line 2722, in _post_inspect
+    self._check_configure()
+    ~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\mapper.py", line 2399, in _check_configure
+    _configure_registries({self.registry}, cascade=True)
+    ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\mapper.py", line 4215, in _configure_registries
+    _do_configure_registries(registries, cascade)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\mapper.py", line 4256, in _do_configure_registries
+    mapper._post_configure_properties()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\mapper.py", line 2416, in _post_configure_properties
+    prop.init()
+    ~~~~~~~~~^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\interfaces.py", line 589, in init
+    self.do_init()
+    ~~~~~~~~~~~~^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\relationships.py", line 1647, in do_init
+    self._generate_backref()
+    ~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\relationships.py", line 2133, in _generate_backref
+    self._add_reverse_property(self.back_populates)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\relationships.py", line 1580, in _add_reverse_property
+    raise sa_exc.InvalidRequestError(
+    ...<4 lines>...
+    )
+sqlalchemy.exc.InvalidRequestError: back_populates on relationship 'Score.defense_details' refers to attribute 'DefenseScoreDetail.score' that is not a relationship.  The back_populates parameter should refer to the name of a relationship on the target class.
+2026-07-03 16:46:42 | WARNING  | app | POST /api/auth/login  →  500  (54.1 ms)
+2026-07-03 16:46:43 | ERROR    | app | 全局异常: One or more mappers failed to initialize - can't proceed with initialization of other mappers. Triggering mapper: 'Mapper[Score(score)]'. Original exception was: back_populates on relationship 'Score.defense_details' refers to attribute 'DefenseScoreDetail.score' that is not a relationship.  The back_populates parameter should refer to the name of a relationship on the target class.
+Traceback (most recent call last):
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\22927\Desktop\实验课\数据库系统\backend\routes\auth.py", line 48, in login
+    user = Admin.query.filter_by(account=account).first()
+           ^^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask_sqlalchemy\model.py", line 22, in __get__
+    return cls.query_class(
+           ~~~~~~~~~~~~~~~^
+        cls, session=cls.__fsa__.session()  # type: ignore[arg-type]
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\query.py", line 275, in __init__
+    self._set_entities(entities)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\query.py", line 288, in _set_entities
+    coercions.expect(
+    ~~~~~~~~~~~~~~~~^
+        roles.ColumnsClauseRole,
+        ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        post_inspect=True,
+        ^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\sql\coercions.py", line 388, in expect
+    insp._post_inspect
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\util\langhelpers.py", line 1253, in __get__
+    obj.__dict__[self.__name__] = result = self.fget(obj)
+                                           ~~~~~~~~~^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\mapper.py", line 2722, in _post_inspect
+    self._check_configure()
+    ~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\mapper.py", line 2399, in _check_configure
+    _configure_registries({self.registry}, cascade=True)
+    ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\mapper.py", line 4215, in _configure_registries
+    _do_configure_registries(registries, cascade)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\mapper.py", line 4252, in _do_configure_registries
+    raise e
+sqlalchemy.exc.InvalidRequestError: One or more mappers failed to initialize - can't proceed with initialization of other mappers. Triggering mapper: 'Mapper[Score(score)]'. Original exception was: back_populates on relationship 'Score.defense_details' refers to attribute 'DefenseScoreDetail.score' that is not a relationship.  The back_populates parameter should refer to the name of a relationship on the target class.
+2026-07-03 16:46:43 | WARNING  | app | POST /api/auth/login  →  500  (4.1 ms)
+2026-07-03 16:46:52 | ERROR    | app | 全局异常: One or more mappers failed to initialize - can't proceed with initialization of other mappers. Triggering mapper: 'Mapper[Score(score)]'. Original exception was: back_populates on relationship 'Score.defense_details' refers to attribute 'DefenseScoreDetail.score' that is not a relationship.  The back_populates parameter should refer to the name of a relationship on the target class.
+Traceback (most recent call last):
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\22927\Desktop\实验课\数据库系统\backend\routes\auth.py", line 48, in login
+    user = Admin.query.filter_by(account=account).first()
+           ^^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask_sqlalchemy\model.py", line 22, in __get__
+    return cls.query_class(
+           ~~~~~~~~~~~~~~~^
+        cls, session=cls.__fsa__.session()  # type: ignore[arg-type]
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\query.py", line 275, in __init__
+    self._set_entities(entities)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\query.py", line 288, in _set_entities
+    coercions.expect(
+    ~~~~~~~~~~~~~~~~^
+        roles.ColumnsClauseRole,
+        ^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        post_inspect=True,
+        ^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\sql\coercions.py", line 388, in expect
+    insp._post_inspect
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\util\langhelpers.py", line 1253, in __get__
+    obj.__dict__[self.__name__] = result = self.fget(obj)
+                                           ~~~~~~~~~^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\mapper.py", line 2722, in _post_inspect
+    self._check_configure()
+    ~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\mapper.py", line 2399, in _check_configure
+    _configure_registries({self.registry}, cascade=True)
+    ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\mapper.py", line 4215, in _configure_registries
+    _do_configure_registries(registries, cascade)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\orm\mapper.py", line 4252, in _do_configure_registries
+    raise e
+sqlalchemy.exc.InvalidRequestError: One or more mappers failed to initialize - can't proceed with initialization of other mappers. Triggering mapper: 'Mapper[Score(score)]'. Original exception was: back_populates on relationship 'Score.defense_details' refers to attribute 'DefenseScoreDetail.score' that is not a relationship.  The back_populates parameter should refer to the name of a relationship on the target class.
+2026-07-03 16:46:52 | WARNING  | app | POST /api/auth/login  →  500  (3.6 ms)
+2026-07-03 16:47:20 | WARNING  | app | ⚠ JWT_SECRET_KEY 未设置，已自动生成随机密钥（4d4977c6...）。生产环境请通过环境变量 JWT_SECRET_KEY 固定设置。
+2026-07-03 16:47:20 | INFO     | app | Flask 应用启动，共注册 99 条路由
+2026-07-03 16:47:20 | WARNING  | werkzeug |  * Debugger is active!
+2026-07-03 16:47:27 | INFO     | app | POST /api/auth/login  →  200  (274.2 ms)
+2026-07-03 16:47:27 | INFO     | app | GET /api/notifications/unread-count  →  200  (12.5 ms) | user=admin:1
+2026-07-03 16:47:27 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.8 ms) | user=admin:1
+2026-07-03 16:47:28 | INFO     | app | GET /api/admin/stats  →  200  (143.3 ms) | user=admin:1
+2026-07-03 16:47:28 | INFO     | app | GET /api/admin/teacher-workload  →  200  (190.3 ms) | user=admin:1
+2026-07-03 16:47:28 | INFO     | app | GET /api/admin/stats  →  200  (64.4 ms) | user=admin:1
+2026-07-03 16:47:28 | INFO     | app | GET /api/admin/teacher-workload  →  200  (93.3 ms) | user=admin:1
+2026-07-03 16:47:28 | INFO     | app | GET /api/admin/stats/detail  →  200  (313.1 ms) | user=admin:1
+2026-07-03 16:47:28 | INFO     | app | GET /api/admin/stats/detail  →  200  (90.5 ms) | user=admin:1
+2026-07-03 16:47:29 | INFO     | app | GET /api/admin/progress  →  200  (376.9 ms) | user=admin:1
+2026-07-03 16:47:30 | INFO     | app | GET /api/admin/progress  →  200  (318.8 ms) | user=admin:1
+2026-07-03 16:47:30 | INFO     | app | GET /api/misc/majors  →  200  (12.2 ms) | user=admin:1
+2026-07-03 16:47:30 | INFO     | app | GET /api/defense  →  200  (44.7 ms) | user=admin:1
+2026-07-03 16:47:30 | INFO     | app | GET /api/defense/next-group  →  200  (38.9 ms) | user=admin:1
+2026-07-03 16:47:30 | INFO     | app | GET /api/misc/majors  →  200  (9.4 ms) | user=admin:1
+2026-07-03 16:47:30 | INFO     | app | GET /api/misc/classes  →  200  (48.3 ms) | user=admin:1
+2026-07-03 16:47:30 | INFO     | app | GET /api/defense  →  200  (12.1 ms) | user=admin:1
+2026-07-03 16:47:30 | INFO     | app | GET /api/misc/classes  →  200  (10.5 ms) | user=admin:1
+2026-07-03 16:47:33 | INFO     | app | GET /api/admin/teachers  →  200  (12.0 ms) | user=admin:1
+2026-07-03 16:47:33 | INFO     | app | GET /api/admin/teachers  →  200  (11.5 ms) | user=admin:1
+2026-07-03 16:47:33 | INFO     | app | GET /api/thesis  →  200  (59.0 ms) | user=admin:1
+2026-07-03 16:47:33 | INFO     | app | GET /api/scores  →  200  (91.3 ms) | user=admin:1
+2026-07-03 16:47:33 | INFO     | app | GET /api/thesis  →  200  (28.5 ms) | user=admin:1
+2026-07-03 16:47:33 | INFO     | app | GET /api/scores  →  200  (35.3 ms) | user=admin:1
+2026-07-03 16:47:34 | INFO     | app | GET /api/appeals  →  200  (8.2 ms) | user=admin:1
+2026-07-03 16:47:34 | INFO     | app | GET /api/appeals  →  200  (4.7 ms) | user=admin:1
+2026-07-03 16:47:35 | INFO     | app | GET /api/misc/majors  →  200  (4.2 ms) | user=admin:1
+2026-07-03 16:47:35 | INFO     | app | GET /api/misc/classes  →  200  (10.7 ms) | user=admin:1
+2026-07-03 16:47:35 | INFO     | app | GET /api/misc/majors  →  200  (2.3 ms) | user=admin:1
+2026-07-03 16:47:35 | INFO     | app | GET /api/misc/classes  →  200  (9.6 ms) | user=admin:1
+2026-07-03 16:47:35 | INFO     | app | GET /api/notifications  →  200  (8.7 ms) | user=admin:1
+2026-07-03 16:47:35 | INFO     | app | GET /api/notifications  →  200  (3.5 ms) | user=admin:1
+2026-07-03 16:47:36 | INFO     | app | GET /api/auth/me/profile  →  200  (4.2 ms) | user=admin:1
+2026-07-03 16:47:36 | INFO     | app | GET /api/auth/me/profile  →  200  (3.0 ms) | user=admin:1
+2026-07-03 16:47:40 | INFO     | app | GET /api/applications  →  200  (61.1 ms) | user=admin:1
+2026-07-03 16:47:40 | INFO     | app | GET /api/applications  →  200  (55.4 ms) | user=admin:1
+2026-07-03 16:47:41 | INFO     | app | GET /api/admin/students  →  200  (32.0 ms) | user=admin:1
+2026-07-03 16:47:41 | INFO     | app | GET /api/admin/students  →  200  (29.3 ms) | user=admin:1
+2026-07-03 16:47:41 | INFO     | app | GET /api/misc/majors  →  200  (4.2 ms) | user=admin:1
+2026-07-03 16:47:41 | INFO     | app | GET /api/misc/classes  →  200  (11.1 ms) | user=admin:1
+2026-07-03 16:47:41 | INFO     | app | GET /api/misc/majors  →  200  (1.9 ms) | user=admin:1
+2026-07-03 16:47:41 | INFO     | app | GET /api/misc/classes  →  200  (9.0 ms) | user=admin:1
+2026-07-03 16:47:41 | INFO     | app | GET /api/topics  →  200  (8.4 ms) | user=admin:1
+2026-07-03 16:47:41 | INFO     | app | GET /api/topics  →  200  (6.8 ms) | user=admin:1
+2026-07-03 16:47:54 | INFO     | app | POST /api/auth/login  →  200  (200.4 ms)
+2026-07-03 16:47:54 | INFO     | app | GET /api/notifications/unread-count  →  200  (5.5 ms) | user=teacher:T2024001
+2026-07-03 16:47:54 | INFO     | app | GET /api/topics  →  200  (6.9 ms) | user=teacher:T2024001
+2026-07-03 16:47:54 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.7 ms) | user=teacher:T2024001
+2026-07-03 16:47:54 | INFO     | app | GET /api/topics  →  200  (6.8 ms) | user=teacher:T2024001
+2026-07-03 16:48:00 | INFO     | app | GET /api/notifications  →  200  (4.8 ms) | user=teacher:T2024001
+2026-07-03 16:48:04 | INFO     | app | GET /api/midterm/students/search  →  200  (12.2 ms) | user=teacher:T2024001
+2026-07-03 16:48:04 | INFO     | app | GET /api/midterm  →  200  (14.6 ms) | user=teacher:T2024001
+2026-07-03 16:48:04 | INFO     | app | GET /api/midterm/students/search  →  200  (10.1 ms) | user=teacher:T2024001
+2026-07-03 16:48:04 | INFO     | app | GET /api/midterm  →  200  (11.6 ms) | user=teacher:T2024001
+2026-07-03 16:48:04 | INFO     | app | GET /api/midterm/students/search  →  200  (5.7 ms) | user=teacher:T2024001
+2026-07-03 16:48:05 | INFO     | app | GET /api/thesis  →  200  (13.9 ms) | user=teacher:T2024001
+2026-07-03 16:48:05 | INFO     | app | GET /api/thesis  →  200  (11.6 ms) | user=teacher:T2024001
+2026-07-03 16:48:11 | INFO     | app | GET /api/defense  →  200  (11.3 ms) | user=teacher:T2024001
+2026-07-03 16:48:11 | INFO     | app | GET /api/defense  →  200  (6.1 ms) | user=teacher:T2024001
+2026-07-03 16:48:13 | INFO     | app | GET /api/scores  →  200  (37.9 ms) | user=teacher:T2024001
+2026-07-03 16:48:13 | INFO     | app | GET /api/scores  →  200  (48.3 ms) | user=teacher:T2024001
+2026-07-03 16:48:13 | INFO     | app | GET /api/scores  →  200  (52.9 ms) | user=teacher:T2024001
+2026-07-03 16:48:13 | INFO     | app | GET /api/scores  →  200  (36.5 ms) | user=teacher:T2024001
+2026-07-03 16:48:13 | INFO     | app | GET /api/scores  →  200  (35.3 ms) | user=teacher:T2024001
+2026-07-03 16:48:13 | INFO     | app | GET /api/scores  →  200  (31.6 ms) | user=teacher:T2024001
+2026-07-03 16:48:14 | ERROR    | app | 全局异常: role
+Traceback (most recent call last):
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\engine\result.py", line 199, in _key_not_found
+    self._key_fallback(key, None)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\engine\result.py", line 138, in _key_fallback
+    raise KeyError(key) from err
+KeyError: 'role'
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask_jwt_extended\view_decorators.py", line 170, in decorator
+    return current_app.ensure_sync(fn)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\22927\Desktop\实验课\数据库系统\backend\routes\scores.py", line 216, in get_defense_details
+    "role": r.role,
+            ^^^^^^
+  File "lib\\sqlalchemy\\cyextension\\resultproxy.pyx", line 66, in sqlalchemy.cyextension.resultproxy.BaseRow.__getattr__
+  File "lib\\sqlalchemy\\cyextension\\resultproxy.pyx", line 63, in sqlalchemy.cyextension.resultproxy.BaseRow._get_by_key_impl
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\engine\result.py", line 201, in _key_not_found
+    raise AttributeError(ke.args[0]) from ke
+AttributeError: role
+2026-07-03 16:48:14 | ERROR    | app | 全局异常: role
+Traceback (most recent call last):
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\engine\result.py", line 199, in _key_not_found
+    self._key_fallback(key, None)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\engine\result.py", line 138, in _key_fallback
+    raise KeyError(key) from err
+KeyError: 'role'
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask_jwt_extended\view_decorators.py", line 170, in decorator
+    return current_app.ensure_sync(fn)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\22927\Desktop\实验课\数据库系统\backend\routes\scores.py", line 216, in get_defense_details
+    "role": r.role,
+            ^^^^^^
+  File "lib\\sqlalchemy\\cyextension\\resultproxy.pyx", line 66, in sqlalchemy.cyextension.resultproxy.BaseRow.__getattr__
+  File "lib\\sqlalchemy\\cyextension\\resultproxy.pyx", line 63, in sqlalchemy.cyextension.resultproxy.BaseRow._get_by_key_impl
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\engine\result.py", line 201, in _key_not_found
+    raise AttributeError(ke.args[0]) from ke
+AttributeError: role
+2026-07-03 16:48:14 | WARNING  | app | GET /api/scores/202401001001/defense/details  →  500  (30.6 ms) | user=teacher:T2024001
+2026-07-03 16:48:14 | WARNING  | app | GET /api/scores/202401001002/defense/details  →  500  (31.2 ms) | user=teacher:T2024001
+2026-07-03 16:48:14 | ERROR    | app | 全局异常: role
+Traceback (most recent call last):
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\engine\result.py", line 199, in _key_not_found
+    self._key_fallback(key, None)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\engine\result.py", line 138, in _key_fallback
+    raise KeyError(key) from err
+KeyError: 'role'
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask_jwt_extended\view_decorators.py", line 170, in decorator
+    return current_app.ensure_sync(fn)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\22927\Desktop\实验课\数据库系统\backend\routes\scores.py", line 216, in get_defense_details
+    "role": r.role,
+            ^^^^^^
+  File "lib\\sqlalchemy\\cyextension\\resultproxy.pyx", line 66, in sqlalchemy.cyextension.resultproxy.BaseRow.__getattr__
+  File "lib\\sqlalchemy\\cyextension\\resultproxy.pyx", line 63, in sqlalchemy.cyextension.resultproxy.BaseRow._get_by_key_impl
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\engine\result.py", line 201, in _key_not_found
+    raise AttributeError(ke.args[0]) from ke
+AttributeError: role
+2026-07-03 16:48:14 | ERROR    | app | 全局异常: role
+Traceback (most recent call last):
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\engine\result.py", line 199, in _key_not_found
+    self._key_fallback(key, None)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\engine\result.py", line 138, in _key_fallback
+    raise KeyError(key) from err
+KeyError: 'role'
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask_jwt_extended\view_decorators.py", line 170, in decorator
+    return current_app.ensure_sync(fn)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\22927\Desktop\实验课\数据库系统\backend\routes\scores.py", line 216, in get_defense_details
+    "role": r.role,
+            ^^^^^^
+  File "lib\\sqlalchemy\\cyextension\\resultproxy.pyx", line 66, in sqlalchemy.cyextension.resultproxy.BaseRow.__getattr__
+  File "lib\\sqlalchemy\\cyextension\\resultproxy.pyx", line 63, in sqlalchemy.cyextension.resultproxy.BaseRow._get_by_key_impl
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\engine\result.py", line 201, in _key_not_found
+    raise AttributeError(ke.args[0]) from ke
+AttributeError: role
+2026-07-03 16:48:14 | WARNING  | app | GET /api/scores/202401001001/defense/details  →  500  (14.4 ms) | user=teacher:T2024001
+2026-07-03 16:48:14 | WARNING  | app | GET /api/scores/202401001002/defense/details  →  500  (15.3 ms) | user=teacher:T2024001
+2026-07-03 16:48:16 | WARNING  | app | ⚠ JWT_SECRET_KEY 未设置，已自动生成随机密钥（a7bd9770...）。生产环境请通过环境变量 JWT_SECRET_KEY 固定设置。
+2026-07-03 16:48:16 | INFO     | app | Flask 应用启动，共注册 99 条路由
+2026-07-03 16:48:16 | WARNING  | werkzeug |  * Debugger is active!
+2026-07-03 16:48:23 | ERROR    | app | 全局异常: role
+Traceback (most recent call last):
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\engine\result.py", line 199, in _key_not_found
+    self._key_fallback(key, None)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\engine\result.py", line 138, in _key_fallback
+    raise KeyError(key) from err
+KeyError: 'role'
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask_jwt_extended\view_decorators.py", line 170, in decorator
+    return current_app.ensure_sync(fn)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\22927\Desktop\实验课\数据库系统\backend\routes\scores.py", line 216, in get_defense_details
+    "role": r.role,
+            ^^^^^^
+  File "lib\\sqlalchemy\\cyextension\\resultproxy.pyx", line 66, in sqlalchemy.cyextension.resultproxy.BaseRow.__getattr__
+  File "lib\\sqlalchemy\\cyextension\\resultproxy.pyx", line 63, in sqlalchemy.cyextension.resultproxy.BaseRow._get_by_key_impl
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\engine\result.py", line 201, in _key_not_found
+    raise AttributeError(ke.args[0]) from ke
+AttributeError: role
+2026-07-03 16:48:23 | ERROR    | app | 全局异常: role
+Traceback (most recent call last):
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\engine\result.py", line 199, in _key_not_found
+    self._key_fallback(key, None)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\engine\result.py", line 138, in _key_fallback
+    raise KeyError(key) from err
+KeyError: 'role'
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask_jwt_extended\view_decorators.py", line 170, in decorator
+    return current_app.ensure_sync(fn)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\22927\Desktop\实验课\数据库系统\backend\routes\scores.py", line 216, in get_defense_details
+    "role": r.role,
+            ^^^^^^
+  File "lib\\sqlalchemy\\cyextension\\resultproxy.pyx", line 66, in sqlalchemy.cyextension.resultproxy.BaseRow.__getattr__
+  File "lib\\sqlalchemy\\cyextension\\resultproxy.pyx", line 63, in sqlalchemy.cyextension.resultproxy.BaseRow._get_by_key_impl
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\engine\result.py", line 201, in _key_not_found
+    raise AttributeError(ke.args[0]) from ke
+AttributeError: role
+2026-07-03 16:48:23 | WARNING  | app | GET /api/scores/202401001001/defense/details  →  500  (103.7 ms) | user=teacher:T2024001
+2026-07-03 16:48:23 | WARNING  | app | GET /api/scores/202401001002/defense/details  →  500  (105.3 ms) | user=teacher:T2024001
+2026-07-03 16:48:23 | ERROR    | app | 全局异常: role
+Traceback (most recent call last):
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\engine\result.py", line 199, in _key_not_found
+    self._key_fallback(key, None)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\engine\result.py", line 138, in _key_fallback
+    raise KeyError(key) from err
+KeyError: 'role'
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask_jwt_extended\view_decorators.py", line 170, in decorator
+    return current_app.ensure_sync(fn)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\22927\Desktop\实验课\数据库系统\backend\routes\scores.py", line 216, in get_defense_details
+    "role": r.role,
+            ^^^^^^
+  File "lib\\sqlalchemy\\cyextension\\resultproxy.pyx", line 66, in sqlalchemy.cyextension.resultproxy.BaseRow.__getattr__
+  File "lib\\sqlalchemy\\cyextension\\resultproxy.pyx", line 63, in sqlalchemy.cyextension.resultproxy.BaseRow._get_by_key_impl
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\engine\result.py", line 201, in _key_not_found
+    raise AttributeError(ke.args[0]) from ke
+AttributeError: role
+2026-07-03 16:48:23 | ERROR    | app | 全局异常: role
+Traceback (most recent call last):
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\engine\result.py", line 199, in _key_not_found
+    self._key_fallback(key, None)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\engine\result.py", line 138, in _key_fallback
+    raise KeyError(key) from err
+KeyError: 'role'
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask_jwt_extended\view_decorators.py", line 170, in decorator
+    return current_app.ensure_sync(fn)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\22927\Desktop\实验课\数据库系统\backend\routes\scores.py", line 216, in get_defense_details
+    "role": r.role,
+            ^^^^^^
+  File "lib\\sqlalchemy\\cyextension\\resultproxy.pyx", line 66, in sqlalchemy.cyextension.resultproxy.BaseRow.__getattr__
+  File "lib\\sqlalchemy\\cyextension\\resultproxy.pyx", line 63, in sqlalchemy.cyextension.resultproxy.BaseRow._get_by_key_impl
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\engine\result.py", line 201, in _key_not_found
+    raise AttributeError(ke.args[0]) from ke
+AttributeError: role
+2026-07-03 16:48:23 | WARNING  | app | GET /api/scores/202401001002/defense/details  →  500  (13.1 ms) | user=teacher:T2024001
+2026-07-03 16:48:23 | WARNING  | app | GET /api/scores/202401001001/defense/details  →  500  (18.9 ms) | user=teacher:T2024001
+2026-07-03 16:48:24 | INFO     | app | GET /api/notifications/unread-count  →  200  (7.6 ms) | user=teacher:T2024001
+2026-07-03 16:48:54 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.7 ms) | user=teacher:T2024001
+2026-07-03 16:49:15 | ERROR    | app | 全局异常: role
+Traceback (most recent call last):
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\engine\result.py", line 199, in _key_not_found
+    self._key_fallback(key, None)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\engine\result.py", line 138, in _key_fallback
+    raise KeyError(key) from err
+KeyError: 'role'
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask_jwt_extended\view_decorators.py", line 170, in decorator
+    return current_app.ensure_sync(fn)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\22927\Desktop\实验课\数据库系统\backend\routes\scores.py", line 216, in get_defense_details
+    "role": r.role,
+            ^^^^^^
+  File "lib\\sqlalchemy\\cyextension\\resultproxy.pyx", line 66, in sqlalchemy.cyextension.resultproxy.BaseRow.__getattr__
+  File "lib\\sqlalchemy\\cyextension\\resultproxy.pyx", line 63, in sqlalchemy.cyextension.resultproxy.BaseRow._get_by_key_impl
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\engine\result.py", line 201, in _key_not_found
+    raise AttributeError(ke.args[0]) from ke
+AttributeError: role
+2026-07-03 16:49:15 | ERROR    | app | 全局异常: role
+Traceback (most recent call last):
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\engine\result.py", line 199, in _key_not_found
+    self._key_fallback(key, None)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\engine\result.py", line 138, in _key_fallback
+    raise KeyError(key) from err
+KeyError: 'role'
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask_jwt_extended\view_decorators.py", line 170, in decorator
+    return current_app.ensure_sync(fn)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\22927\Desktop\实验课\数据库系统\backend\routes\scores.py", line 216, in get_defense_details
+    "role": r.role,
+            ^^^^^^
+  File "lib\\sqlalchemy\\cyextension\\resultproxy.pyx", line 66, in sqlalchemy.cyextension.resultproxy.BaseRow.__getattr__
+  File "lib\\sqlalchemy\\cyextension\\resultproxy.pyx", line 63, in sqlalchemy.cyextension.resultproxy.BaseRow._get_by_key_impl
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\engine\result.py", line 201, in _key_not_found
+    raise AttributeError(ke.args[0]) from ke
+AttributeError: role
+2026-07-03 16:49:15 | WARNING  | app | GET /api/scores/202401001001/defense/details  →  500  (13.2 ms) | user=teacher:T2024001
+2026-07-03 16:49:15 | WARNING  | app | GET /api/scores/202401001002/defense/details  →  500  (14.7 ms) | user=teacher:T2024001
+2026-07-03 16:49:15 | ERROR    | app | 全局异常: role
+Traceback (most recent call last):
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\engine\result.py", line 199, in _key_not_found
+    self._key_fallback(key, None)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\engine\result.py", line 138, in _key_fallback
+    raise KeyError(key) from err
+KeyError: 'role'
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask_jwt_extended\view_decorators.py", line 170, in decorator
+    return current_app.ensure_sync(fn)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\22927\Desktop\实验课\数据库系统\backend\routes\scores.py", line 216, in get_defense_details
+    "role": r.role,
+            ^^^^^^
+  File "lib\\sqlalchemy\\cyextension\\resultproxy.pyx", line 66, in sqlalchemy.cyextension.resultproxy.BaseRow.__getattr__
+  File "lib\\sqlalchemy\\cyextension\\resultproxy.pyx", line 63, in sqlalchemy.cyextension.resultproxy.BaseRow._get_by_key_impl
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\engine\result.py", line 201, in _key_not_found
+    raise AttributeError(ke.args[0]) from ke
+AttributeError: role
+2026-07-03 16:49:15 | ERROR    | app | 全局异常: role
+Traceback (most recent call last):
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\engine\result.py", line 199, in _key_not_found
+    self._key_fallback(key, None)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\engine\result.py", line 138, in _key_fallback
+    raise KeyError(key) from err
+KeyError: 'role'
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask_jwt_extended\view_decorators.py", line 170, in decorator
+    return current_app.ensure_sync(fn)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\22927\Desktop\实验课\数据库系统\backend\routes\scores.py", line 216, in get_defense_details
+    "role": r.role,
+            ^^^^^^
+  File "lib\\sqlalchemy\\cyextension\\resultproxy.pyx", line 66, in sqlalchemy.cyextension.resultproxy.BaseRow.__getattr__
+  File "lib\\sqlalchemy\\cyextension\\resultproxy.pyx", line 63, in sqlalchemy.cyextension.resultproxy.BaseRow._get_by_key_impl
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\engine\result.py", line 201, in _key_not_found
+    raise AttributeError(ke.args[0]) from ke
+AttributeError: role
+2026-07-03 16:49:15 | WARNING  | app | GET /api/scores/202401001001/defense/details  →  500  (17.8 ms) | user=teacher:T2024001
+2026-07-03 16:49:15 | WARNING  | app | GET /api/scores/202401001002/defense/details  →  500  (18.1 ms) | user=teacher:T2024001
+2026-07-03 16:49:24 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.2 ms) | user=teacher:T2024001
+2026-07-03 16:49:54 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.4 ms) | user=teacher:T2024001
+2026-07-03 16:50:24 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.2 ms) | user=teacher:T2024001
+2026-07-03 16:50:54 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.2 ms) | user=teacher:T2024001
+2026-07-03 16:51:24 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.4 ms) | user=teacher:T2024001
+2026-07-03 16:51:54 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.2 ms) | user=teacher:T2024001
+2026-07-03 16:52:24 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.2 ms) | user=teacher:T2024001
+2026-07-03 16:52:44 | WARNING  | app | ⚠ JWT_SECRET_KEY 未设置，已自动生成随机密钥（b33b1cf5...）。生产环境请通过环境变量 JWT_SECRET_KEY 固定设置。
+2026-07-03 16:52:44 | INFO     | app | Flask 应用启动，共注册 99 条路由
+2026-07-03 16:52:44 | WARNING  | werkzeug |  * Debugger is active!
+2026-07-03 16:52:55 | WARNING  | app | ⚠ JWT_SECRET_KEY 未设置，已自动生成随机密钥（69190cd5...）。生产环境请通过环境变量 JWT_SECRET_KEY 固定设置。
+2026-07-03 16:52:55 | INFO     | app | Flask 应用启动，共注册 100 条路由
+2026-07-03 16:52:55 | WARNING  | werkzeug |  * Debugger is active!
+2026-07-03 16:52:55 | INFO     | app | GET /api/notifications/unread-count  →  200  (80.6 ms) | user=teacher:T2024001
+2026-07-03 16:56:53 | WARNING  | app | ⚠ JWT_SECRET_KEY 未设置，已自动生成随机密钥（6fb629ea...）。生产环境请通过环境变量 JWT_SECRET_KEY 固定设置。
+2026-07-03 16:56:53 | INFO     | app | Flask 应用启动，共注册 100 条路由
+2026-07-03 16:56:55 | WARNING  | app | ⚠ JWT_SECRET_KEY 未设置，已自动生成随机密钥（ac21acc6...）。生产环境请通过环境变量 JWT_SECRET_KEY 固定设置。
+2026-07-03 16:56:55 | INFO     | app | Flask 应用启动，共注册 100 条路由
+2026-07-03 16:56:55 | WARNING  | werkzeug |  * Debugger is active!
+2026-07-03 16:56:58 | INFO     | app | POST /api/auth/login  →  200  (277.4 ms)
+2026-07-03 16:56:58 | INFO     | app | GET /api/notifications/unread-count  →  200  (12.8 ms) | user=admin:1
+2026-07-03 16:56:58 | INFO     | app | GET /api/notifications/unread-count  →  200  (48.1 ms) | user=admin:1
+2026-07-03 16:56:58 | INFO     | app | GET /api/admin/stats  →  200  (164.8 ms) | user=admin:1
+2026-07-03 16:56:58 | INFO     | app | GET /api/admin/teacher-workload  →  200  (220.1 ms) | user=admin:1
+2026-07-03 16:56:58 | INFO     | app | GET /api/admin/stats  →  200  (62.4 ms) | user=admin:1
+2026-07-03 16:56:58 | INFO     | app | GET /api/admin/teacher-workload  →  200  (92.9 ms) | user=admin:1
+2026-07-03 16:56:58 | INFO     | app | GET /api/admin/stats/detail  →  200  (341.3 ms) | user=admin:1
+2026-07-03 16:56:58 | INFO     | app | GET /api/admin/stats/detail  →  200  (88.4 ms) | user=admin:1
+2026-07-03 16:57:09 | INFO     | app | GET /api/notifications/unread-count  →  200  (5.6 ms) | user=admin:1
+2026-07-03 16:57:09 | INFO     | app | GET /api/notifications/unread-count  →  200  (9.8 ms) | user=admin:1
+2026-07-03 16:57:09 | INFO     | app | GET /api/auth/me  →  200  (26.8 ms) | user=admin:1
+2026-07-03 16:57:09 | INFO     | app | GET /api/auth/me  →  200  (7.1 ms) | user=admin:1
+2026-07-03 16:57:09 | INFO     | app | GET /api/admin/stats  →  200  (83.6 ms) | user=admin:1
+2026-07-03 16:57:09 | INFO     | app | GET /api/admin/stats  →  200  (62.2 ms) | user=admin:1
+2026-07-03 16:57:09 | INFO     | app | GET /api/admin/teacher-workload  →  200  (157.4 ms) | user=admin:1
+2026-07-03 16:57:10 | INFO     | app | GET /api/admin/teacher-workload  →  200  (89.5 ms) | user=admin:1
+2026-07-03 16:57:10 | INFO     | app | GET /api/admin/stats/detail  →  200  (270.7 ms) | user=admin:1
+2026-07-03 16:57:10 | INFO     | app | GET /api/admin/stats/detail  →  200  (85.7 ms) | user=admin:1
+2026-07-03 16:57:16 | INFO     | app | POST /api/auth/login  →  200  (195.1 ms)
+2026-07-03 16:57:16 | INFO     | app | GET /api/notifications/unread-count  →  200  (4.2 ms) | user=teacher:T2024001
+2026-07-03 16:57:16 | INFO     | app | GET /api/topics  →  200  (6.6 ms) | user=teacher:T2024001
+2026-07-03 16:57:16 | INFO     | app | GET /api/notifications/unread-count  →  200  (5.3 ms) | user=teacher:T2024001
+2026-07-03 16:57:16 | INFO     | app | GET /api/topics  →  200  (7.9 ms) | user=teacher:T2024001
+2026-07-03 16:57:17 | INFO     | app | GET /api/defense  →  200  (13.9 ms) | user=teacher:T2024001
+2026-07-03 16:57:17 | INFO     | app | GET /api/defense  →  200  (7.0 ms) | user=teacher:T2024001
+2026-07-03 16:57:19 | INFO     | app | GET /api/scores  →  200  (27.9 ms) | user=teacher:T2024001
+2026-07-03 16:57:19 | INFO     | app | GET /api/scores  →  200  (33.3 ms) | user=teacher:T2024001
+2026-07-03 16:57:19 | INFO     | app | GET /api/scores  →  200  (24.9 ms) | user=teacher:T2024001
+2026-07-03 16:57:19 | INFO     | app | GET /api/scores  →  200  (25.9 ms) | user=teacher:T2024001
+2026-07-03 16:57:19 | ERROR    | app | 全局异常: role
+Traceback (most recent call last):
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\sql\base.py", line 1617, in __getattr__
+    return self._index[key][1]
+           ~~~~~~~~~~~^^^^^
+KeyError: 'role'
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask_jwt_extended\view_decorators.py", line 170, in decorator
+    return current_app.ensure_sync(fn)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\22927\Desktop\实验课\数据库系统\backend\routes\scores.py", line 253, in get_defense_grouped
+    ).order_by(teacher_defense.c.role.desc()).all()
+               ^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\sql\base.py", line 1619, in __getattr__
+    raise AttributeError(key) from err
+AttributeError: role
+2026-07-03 16:57:19 | WARNING  | app | GET /api/scores/defense/grouped  →  500  (21.6 ms) | user=teacher:T2024001
+2026-07-03 16:57:19 | ERROR    | app | 全局异常: role
+Traceback (most recent call last):
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\sql\base.py", line 1617, in __getattr__
+    return self._index[key][1]
+           ~~~~~~~~~~~^^^^^
+KeyError: 'role'
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask_jwt_extended\view_decorators.py", line 170, in decorator
+    return current_app.ensure_sync(fn)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\22927\Desktop\实验课\数据库系统\backend\routes\scores.py", line 253, in get_defense_grouped
+    ).order_by(teacher_defense.c.role.desc()).all()
+               ^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\sql\base.py", line 1619, in __getattr__
+    raise AttributeError(key) from err
+AttributeError: role
+2026-07-03 16:57:19 | WARNING  | app | GET /api/scores/defense/grouped  →  500  (12.3 ms) | user=teacher:T2024001
+2026-07-03 16:57:23 | WARNING  | app | ⚠ JWT_SECRET_KEY 未设置，已自动生成随机密钥（72f5ebc0...）。生产环境请通过环境变量 JWT_SECRET_KEY 固定设置。
+2026-07-03 16:57:23 | INFO     | app | Flask 应用启动，共注册 100 条路由
+2026-07-03 16:57:23 | WARNING  | werkzeug |  * Debugger is active!
+2026-07-03 16:57:23 | ERROR    | app | 全局异常: role
+Traceback (most recent call last):
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\sql\base.py", line 1617, in __getattr__
+    return self._index[key][1]
+           ~~~~~~~~~~~^^^^^
+KeyError: 'role'
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask_jwt_extended\view_decorators.py", line 170, in decorator
+    return current_app.ensure_sync(fn)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\22927\Desktop\实验课\数据库系统\backend\routes\scores.py", line 253, in get_defense_grouped
+    ).order_by(teacher_defense.c.role.desc()).all()
+               ^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\sql\base.py", line 1619, in __getattr__
+    raise AttributeError(key) from err
+AttributeError: role
+2026-07-03 16:57:23 | WARNING  | app | GET /api/scores/defense/grouped  →  500  (98.8 ms) | user=teacher:T2024001
+2026-07-03 16:57:23 | ERROR    | app | 全局异常: role
+Traceback (most recent call last):
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\sql\base.py", line 1617, in __getattr__
+    return self._index[key][1]
+           ~~~~~~~~~~~^^^^^
+KeyError: 'role'
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask_jwt_extended\view_decorators.py", line 170, in decorator
+    return current_app.ensure_sync(fn)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\22927\Desktop\实验课\数据库系统\backend\routes\scores.py", line 253, in get_defense_grouped
+    ).order_by(teacher_defense.c.role.desc()).all()
+               ^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\sql\base.py", line 1619, in __getattr__
+    raise AttributeError(key) from err
+AttributeError: role
+2026-07-03 16:57:23 | WARNING  | app | GET /api/scores/defense/grouped  →  500  (14.8 ms) | user=teacher:T2024001
+2026-07-03 16:57:27 | ERROR    | app | 全局异常: role
+Traceback (most recent call last):
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\sql\base.py", line 1617, in __getattr__
+    return self._index[key][1]
+           ~~~~~~~~~~~^^^^^
+KeyError: 'role'
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask_jwt_extended\view_decorators.py", line 170, in decorator
+    return current_app.ensure_sync(fn)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\22927\Desktop\实验课\数据库系统\backend\routes\scores.py", line 253, in get_defense_grouped
+    ).order_by(teacher_defense.c.role.desc()).all()
+               ^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\sql\base.py", line 1619, in __getattr__
+    raise AttributeError(key) from err
+AttributeError: role
+2026-07-03 16:57:27 | WARNING  | app | GET /api/scores/defense/grouped  →  500  (10.6 ms) | user=teacher:T2024001
+2026-07-03 16:57:27 | ERROR    | app | 全局异常: role
+Traceback (most recent call last):
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\sql\base.py", line 1617, in __getattr__
+    return self._index[key][1]
+           ~~~~~~~~~~~^^^^^
+KeyError: 'role'
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\flask_jwt_extended\view_decorators.py", line 170, in decorator
+    return current_app.ensure_sync(fn)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\22927\Desktop\实验课\数据库系统\backend\routes\scores.py", line 253, in get_defense_grouped
+    ).order_by(teacher_defense.c.role.desc()).all()
+               ^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\22927\anaconda3\envs\DB\Lib\site-packages\sqlalchemy\sql\base.py", line 1619, in __getattr__
+    raise AttributeError(key) from err
+AttributeError: role
+2026-07-03 16:57:27 | WARNING  | app | GET /api/scores/defense/grouped  →  500  (10.8 ms) | user=teacher:T2024001
+2026-07-03 16:57:46 | INFO     | app | GET /api/notifications/unread-count  →  200  (8.1 ms) | user=teacher:T2024001
+2026-07-03 16:58:07 | WARNING  | app | ⚠ JWT_SECRET_KEY 未设置，已自动生成随机密钥（0d7843fd...）。生产环境请通过环境变量 JWT_SECRET_KEY 固定设置。
+2026-07-03 16:58:07 | INFO     | app | Flask 应用启动，共注册 100 条路由
+2026-07-03 16:58:07 | WARNING  | werkzeug |  * Debugger is active!
+2026-07-03 16:58:16 | INFO     | app | GET /api/notifications/unread-count  →  200  (103.7 ms) | user=teacher:T2024001
+2026-07-03 16:58:46 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.8 ms) | user=teacher:T2024001
+2026-07-03 16:59:16 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.2 ms) | user=teacher:T2024001
+2026-07-03 16:59:46 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.4 ms) | user=teacher:T2024001
+2026-07-03 17:00:16 | WARNING  | app | ⚠ JWT_SECRET_KEY 未设置，已自动生成随机密钥（fd537258...）。生产环境请通过环境变量 JWT_SECRET_KEY 固定设置。
+2026-07-03 17:00:16 | INFO     | app | Flask 应用启动，共注册 100 条路由
+2026-07-03 17:00:18 | WARNING  | app | ⚠ JWT_SECRET_KEY 未设置，已自动生成随机密钥（2bcb2d5c...）。生产环境请通过环境变量 JWT_SECRET_KEY 固定设置。
+2026-07-03 17:00:18 | INFO     | app | Flask 应用启动，共注册 100 条路由
+2026-07-03 17:00:18 | WARNING  | werkzeug |  * Debugger is active!
+2026-07-03 17:01:01 | INFO     | app | GET /api/auth/me  →  200  (31.0 ms) | user=teacher:T2024001
+2026-07-03 17:01:01 | INFO     | app | GET /api/notifications/unread-count  →  200  (119.2 ms) | user=teacher:T2024001
+2026-07-03 17:01:01 | INFO     | app | GET /api/topics  →  200  (123.3 ms) | user=teacher:T2024001
+2026-07-03 17:01:01 | INFO     | app | GET /api/notifications/unread-count  →  200  (6.3 ms) | user=teacher:T2024001
+2026-07-03 17:01:01 | INFO     | app | GET /api/auth/me  →  200  (14.3 ms) | user=teacher:T2024001
+2026-07-03 17:01:01 | INFO     | app | GET /api/topics  →  200  (13.4 ms) | user=teacher:T2024001
+2026-07-03 17:01:31 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.5 ms) | user=teacher:T2024001
+2026-07-03 17:02:01 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.6 ms) | user=teacher:T2024001
+2026-07-03 17:02:16 | INFO     | app | GET /api/defense  →  200  (16.7 ms) | user=teacher:T2024001
+2026-07-03 17:02:16 | INFO     | app | GET /api/defense  →  200  (7.7 ms) | user=teacher:T2024001
+2026-07-03 17:02:18 | INFO     | app | GET /api/scores  →  200  (31.0 ms) | user=teacher:T2024001
+2026-07-03 17:02:18 | INFO     | app | GET /api/scores  →  200  (36.6 ms) | user=teacher:T2024001
+2026-07-03 17:02:18 | INFO     | app | GET /api/scores  →  200  (24.0 ms) | user=teacher:T2024001
+2026-07-03 17:02:18 | INFO     | app | GET /api/scores  →  200  (28.0 ms) | user=teacher:T2024001
+2026-07-03 17:02:18 | INFO     | app | GET /api/scores/defense/grouped  →  200  (28.9 ms) | user=teacher:T2024001
+2026-07-03 17:02:18 | INFO     | app | GET /api/scores/defense/grouped  →  200  (20.1 ms) | user=teacher:T2024001
+2026-07-03 17:02:31 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.6 ms) | user=teacher:T2024001
+2026-07-03 17:02:36 | INFO     | app | GET /api/notifications  →  200  (6.8 ms) | user=teacher:T2024001
+2026-07-03 17:02:38 | INFO     | app | PUT /api/notifications/12/read  →  200  (13.2 ms) | user=teacher:T2024001
+2026-07-03 17:02:38 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.7 ms) | user=teacher:T2024001
+2026-07-03 17:02:42 | INFO     | app | GET /api/scores/defense/grouped  →  200  (25.0 ms) | user=teacher:T2024001
+2026-07-03 17:02:42 | INFO     | app | GET /api/scores/defense/grouped  →  200  (20.5 ms) | user=teacher:T2024001
+2026-07-03 17:03:01 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.2 ms) | user=teacher:T2024001
+2026-07-03 17:03:31 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.4 ms) | user=teacher:T2024001
+2026-07-03 17:04:01 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.6 ms) | user=teacher:T2024001
+2026-07-03 17:04:31 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.5 ms) | user=teacher:T2024001
+2026-07-03 17:05:00 | INFO     | app | GET /api/notifications/unread-count  →  200  (5.0 ms) | user=teacher:T2024001
+2026-07-03 17:05:00 | INFO     | app | GET /api/auth/me  →  200  (6.4 ms) | user=teacher:T2024001
+2026-07-03 17:05:00 | INFO     | app | GET /api/topics  →  200  (14.9 ms) | user=teacher:T2024001
+2026-07-03 17:05:00 | INFO     | app | GET /api/notifications/unread-count  →  200  (6.3 ms) | user=teacher:T2024001
+2026-07-03 17:05:00 | INFO     | app | GET /api/auth/me  →  200  (7.4 ms) | user=teacher:T2024001
+2026-07-03 17:05:00 | INFO     | app | GET /api/topics  →  200  (10.2 ms) | user=teacher:T2024001
+2026-07-03 17:05:01 | INFO     | app | GET /api/scores  →  200  (21.6 ms) | user=teacher:T2024001
+2026-07-03 17:05:01 | INFO     | app | GET /api/scores  →  200  (30.3 ms) | user=teacher:T2024001
+2026-07-03 17:05:01 | INFO     | app | GET /api/scores  →  200  (26.1 ms) | user=teacher:T2024001
+2026-07-03 17:05:01 | INFO     | app | GET /api/scores  →  200  (24.0 ms) | user=teacher:T2024001
+2026-07-03 17:05:01 | INFO     | app | GET /api/scores/defense/grouped  →  200  (36.2 ms) | user=teacher:T2024001
+2026-07-03 17:05:01 | INFO     | app | GET /api/scores/defense/grouped  →  200  (41.7 ms) | user=teacher:T2024001
+2026-07-03 17:05:30 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.4 ms) | user=teacher:T2024001
+2026-07-03 17:06:00 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.3 ms) | user=teacher:T2024001
+2026-07-03 17:06:30 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.6 ms) | user=teacher:T2024001
+2026-07-03 17:07:00 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.2 ms) | user=teacher:T2024001
+2026-07-03 17:07:30 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.2 ms) | user=teacher:T2024001
+2026-07-03 17:07:51 | INFO     | app | GET /api/scores  →  200  (23.3 ms) | user=teacher:T2024001
+2026-07-03 17:07:51 | INFO     | app | GET /api/scores  →  200  (28.7 ms) | user=teacher:T2024001
+2026-07-03 17:08:00 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.2 ms) | user=teacher:T2024001
+2026-07-03 17:08:16 | WARNING  | app | ⚠ JWT_SECRET_KEY 未设置，已自动生成随机密钥（fa6cdb16...）。生产环境请通过环境变量 JWT_SECRET_KEY 固定设置。
+2026-07-03 17:08:16 | INFO     | app | Flask 应用启动，共注册 100 条路由
+2026-07-03 17:08:16 | WARNING  | werkzeug |  * Debugger is active!
+2026-07-03 17:08:28 | INFO     | app | GET /api/scores/defense/grouped  →  200  (165.9 ms) | user=teacher:T2024001
+2026-07-03 17:08:28 | INFO     | app | GET /api/scores/defense/grouped  →  200  (43.5 ms) | user=teacher:T2024001
+2026-07-03 17:08:30 | INFO     | app | GET /api/notifications/unread-count  →  200  (10.1 ms) | user=teacher:T2024001
+2026-07-03 17:08:39 | INFO     | app | GET /api/notifications/unread-count  →  200  (6.1 ms) | user=teacher:T2024001
+2026-07-03 17:08:39 | INFO     | app | GET /api/auth/me  →  200  (23.3 ms) | user=teacher:T2024001
+2026-07-03 17:08:39 | INFO     | app | GET /api/notifications/unread-count  →  200  (7.3 ms) | user=teacher:T2024001
+2026-07-03 17:08:39 | INFO     | app | GET /api/topics  →  200  (32.7 ms) | user=teacher:T2024001
+2026-07-03 17:08:39 | INFO     | app | GET /api/auth/me  →  200  (3.5 ms) | user=teacher:T2024001
+2026-07-03 17:08:39 | INFO     | app | GET /api/topics  →  200  (11.6 ms) | user=teacher:T2024001
+2026-07-03 17:08:41 | INFO     | app | GET /api/defense  →  200  (17.5 ms) | user=teacher:T2024001
+2026-07-03 17:08:41 | INFO     | app | GET /api/defense  →  200  (12.1 ms) | user=teacher:T2024001
+2026-07-03 17:08:42 | INFO     | app | GET /api/scores  →  200  (37.6 ms) | user=teacher:T2024001
+2026-07-03 17:08:42 | INFO     | app | GET /api/scores  →  200  (35.9 ms) | user=teacher:T2024001
+2026-07-03 17:08:42 | INFO     | app | GET /api/scores  →  200  (27.1 ms) | user=teacher:T2024001
+2026-07-03 17:08:42 | INFO     | app | GET /api/scores  →  200  (32.5 ms) | user=teacher:T2024001
+2026-07-03 17:08:43 | INFO     | app | GET /api/scores/defense/grouped  →  200  (43.4 ms) | user=teacher:T2024001
+2026-07-03 17:08:43 | INFO     | app | GET /api/scores/defense/grouped  →  200  (58.3 ms) | user=teacher:T2024001
+2026-07-03 17:09:02 | INFO     | app | GET /api/notifications/unread-count  →  200  (6.9 ms) | user=teacher:T2024001
+2026-07-03 17:09:02 | INFO     | app | GET /api/auth/me  →  200  (4.0 ms) | user=teacher:T2024001
+2026-07-03 17:09:02 | INFO     | app | GET /api/topics  →  200  (11.4 ms) | user=teacher:T2024001
+2026-07-03 17:09:02 | INFO     | app | GET /api/notifications/unread-count  →  200  (3.9 ms) | user=teacher:T2024001
+2026-07-03 17:09:02 | INFO     | app | GET /api/auth/me  →  200  (5.5 ms) | user=teacher:T2024001
+2026-07-03 17:09:02 | INFO     | app | GET /api/topics  →  200  (7.2 ms) | user=teacher:T2024001
+2026-07-03 17:09:03 | INFO     | app | GET /api/defense  →  200  (8.6 ms) | user=teacher:T2024001
+2026-07-03 17:09:03 | INFO     | app | GET /api/defense  →  200  (8.9 ms) | user=teacher:T2024001
+2026-07-03 17:09:04 | INFO     | app | GET /api/scores  →  200  (22.6 ms) | user=teacher:T2024001
+2026-07-03 17:09:04 | INFO     | app | GET /api/scores  →  200  (26.5 ms) | user=teacher:T2024001
+2026-07-03 17:09:04 | INFO     | app | GET /api/scores  →  200  (27.7 ms) | user=teacher:T2024001
+2026-07-03 17:09:04 | INFO     | app | GET /api/scores  →  200  (28.0 ms) | user=teacher:T2024001
+2026-07-03 17:09:05 | INFO     | app | GET /api/scores/defense/grouped  →  200  (36.6 ms) | user=teacher:T2024001
+2026-07-03 17:09:05 | INFO     | app | GET /api/scores/defense/grouped  →  200  (42.3 ms) | user=teacher:T2024001
+2026-07-03 17:09:32 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.3 ms) | user=teacher:T2024001
+2026-07-03 17:10:02 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.3 ms) | user=teacher:T2024001
+2026-07-03 17:10:32 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.5 ms) | user=teacher:T2024001
+2026-07-03 17:11:02 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.3 ms) | user=teacher:T2024001
+2026-07-03 17:11:32 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.2 ms) | user=teacher:T2024001
+2026-07-03 17:12:02 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.3 ms) | user=teacher:T2024001
+2026-07-03 17:12:32 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.2 ms) | user=teacher:T2024001
+2026-07-03 17:13:02 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.2 ms) | user=teacher:T2024001
+2026-07-03 17:13:26 | WARNING  | app | ⚠ JWT_SECRET_KEY 未设置，已自动生成随机密钥（c15495e8...）。生产环境请通过环境变量 JWT_SECRET_KEY 固定设置。
+2026-07-03 17:13:26 | INFO     | app | Flask 应用启动，共注册 100 条路由
+2026-07-03 17:13:26 | WARNING  | werkzeug |  * Debugger is active!
+2026-07-03 17:13:32 | WARNING  | app | ⚠ JWT_SECRET_KEY 未设置，已自动生成随机密钥（a09a821c...）。生产环境请通过环境变量 JWT_SECRET_KEY 固定设置。
+2026-07-03 17:13:33 | INFO     | app | Flask 应用启动，共注册 100 条路由
+2026-07-03 17:13:33 | WARNING  | werkzeug |  * Debugger is active!
+2026-07-03 17:13:33 | INFO     | app | GET /api/notifications/unread-count  →  200  (81.1 ms) | user=teacher:T2024001
+2026-07-03 17:13:40 | WARNING  | app | ⚠ JWT_SECRET_KEY 未设置，已自动生成随机密钥（7218a5d2...）。生产环境请通过环境变量 JWT_SECRET_KEY 固定设置。
+2026-07-03 17:13:40 | INFO     | app | Flask 应用启动，共注册 100 条路由
+2026-07-03 17:13:40 | WARNING  | werkzeug |  * Debugger is active!
+2026-07-03 17:13:49 | WARNING  | app | ⚠ JWT_SECRET_KEY 未设置，已自动生成随机密钥（85b6a9b4...）。生产环境请通过环境变量 JWT_SECRET_KEY 固定设置。
+2026-07-03 17:13:49 | INFO     | app | Flask 应用启动，共注册 100 条路由
+2026-07-03 17:13:49 | WARNING  | werkzeug |  * Debugger is active!
+2026-07-03 17:13:54 | WARNING  | app | ⚠ JWT_SECRET_KEY 未设置，已自动生成随机密钥（0df7f7e1...）。生产环境请通过环境变量 JWT_SECRET_KEY 固定设置。
+2026-07-03 17:13:54 | INFO     | app | Flask 应用启动，共注册 100 条路由
+2026-07-03 17:13:54 | WARNING  | werkzeug |  * Debugger is active!
+2026-07-03 17:14:02 | INFO     | app | GET /api/notifications/unread-count  →  200  (92.3 ms) | user=teacher:T2024001
+2026-07-03 17:14:06 | WARNING  | app | ⚠ JWT_SECRET_KEY 未设置，已自动生成随机密钥（99c2b0b1...）。生产环境请通过环境变量 JWT_SECRET_KEY 固定设置。
+2026-07-03 17:14:06 | INFO     | app | Flask 应用启动，共注册 100 条路由
+2026-07-03 17:14:06 | WARNING  | werkzeug |  * Debugger is active!
+2026-07-03 17:14:09 | WARNING  | app | ⚠ JWT_SECRET_KEY 未设置，已自动生成随机密钥（fac67e1f...）。生产环境请通过环境变量 JWT_SECRET_KEY 固定设置。
+2026-07-03 17:14:10 | INFO     | app | Flask 应用启动，共注册 100 条路由
+2026-07-03 17:14:10 | WARNING  | werkzeug |  * Debugger is active!
+2026-07-03 17:14:26 | WARNING  | app | ⚠ JWT_SECRET_KEY 未设置，已自动生成随机密钥（4ebc9721...）。生产环境请通过环境变量 JWT_SECRET_KEY 固定设置。
+2026-07-03 17:14:26 | INFO     | app | Flask 应用启动，共注册 100 条路由
+2026-07-03 17:14:26 | WARNING  | werkzeug |  * Debugger is active!
+2026-07-03 17:14:32 | INFO     | app | GET /api/notifications/unread-count  →  200  (89.0 ms) | user=teacher:T2024001
+2026-07-03 17:15:02 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.6 ms) | user=teacher:T2024001
+2026-07-03 17:16:03 | WARNING  | app | ⚠ JWT_SECRET_KEY 未设置，已自动生成随机密钥（b7b96497...）。生产环境请通过环境变量 JWT_SECRET_KEY 固定设置。
+2026-07-03 17:16:03 | INFO     | app | Flask 应用启动，共注册 100 条路由
+2026-07-03 17:16:03 | WARNING  | werkzeug |  * Debugger is active!
+2026-07-03 17:16:09 | WARNING  | app | ⚠ JWT_SECRET_KEY 未设置，已自动生成随机密钥（1519af9f...）。生产环境请通过环境变量 JWT_SECRET_KEY 固定设置。
+2026-07-03 17:16:09 | INFO     | app | Flask 应用启动，共注册 100 条路由
+2026-07-03 17:16:09 | WARNING  | werkzeug |  * Debugger is active!
+2026-07-03 17:16:12 | WARNING  | app | ⚠ JWT_SECRET_KEY 未设置，已自动生成随机密钥（cfb941fa...）。生产环境请通过环境变量 JWT_SECRET_KEY 固定设置。
+2026-07-03 17:16:12 | INFO     | app | Flask 应用启动，共注册 100 条路由
+2026-07-03 17:16:12 | WARNING  | werkzeug |  * Debugger is active!
+2026-07-03 17:16:18 | WARNING  | app | ⚠ JWT_SECRET_KEY 未设置，已自动生成随机密钥（01abbc44...）。生产环境请通过环境变量 JWT_SECRET_KEY 固定设置。
+2026-07-03 17:16:19 | INFO     | app | Flask 应用启动，共注册 100 条路由
+2026-07-03 17:16:19 | WARNING  | werkzeug |  * Debugger is active!
+2026-07-03 17:16:27 | WARNING  | app | ⚠ JWT_SECRET_KEY 未设置，已自动生成随机密钥（26d3f758...）。生产环境请通过环境变量 JWT_SECRET_KEY 固定设置。
+2026-07-03 17:16:27 | INFO     | app | Flask 应用启动，共注册 100 条路由
+2026-07-03 17:16:27 | WARNING  | werkzeug |  * Debugger is active!
+2026-07-03 17:17:11 | INFO     | app | GET /api/auth/me  →  200  (28.9 ms) | user=teacher:T2024001
+2026-07-03 17:17:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (126.1 ms) | user=teacher:T2024001
+2026-07-03 17:17:11 | INFO     | app | GET /api/topics  →  200  (132.7 ms) | user=teacher:T2024001
+2026-07-03 17:17:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.6 ms) | user=teacher:T2024001
+2026-07-03 17:17:11 | INFO     | app | GET /api/auth/me  →  200  (9.7 ms) | user=teacher:T2024001
+2026-07-03 17:17:11 | INFO     | app | GET /api/topics  →  200  (9.2 ms) | user=teacher:T2024001
+2026-07-03 17:17:40 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.2 ms) | user=teacher:T2024001
+2026-07-03 17:18:10 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.5 ms) | user=teacher:T2024001
+2026-07-03 17:18:41 | WARNING  | app | ⚠ JWT_SECRET_KEY 未设置，已自动生成随机密钥（e6a2d0ba...）。生产环境请通过环境变量 JWT_SECRET_KEY 固定设置。
+2026-07-03 17:18:41 | INFO     | app | Flask 应用启动，共注册 100 条路由
+2026-07-03 17:18:41 | WARNING  | werkzeug |  * Debugger is active!
+2026-07-03 17:18:42 | INFO     | app | GET /api/notifications/unread-count  →  200  (81.2 ms) | user=teacher:T2024001
+2026-07-03 17:19:10 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.7 ms) | user=teacher:T2024001
+2026-07-03 17:19:40 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.2 ms) | user=teacher:T2024001
+2026-07-03 17:20:10 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.2 ms) | user=teacher:T2024001
+2026-07-03 17:20:40 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.2 ms) | user=teacher:T2024001
+2026-07-03 17:21:10 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.2 ms) | user=teacher:T2024001
+2026-07-03 17:21:40 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.3 ms) | user=teacher:T2024001
+2026-07-03 17:22:10 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.2 ms) | user=teacher:T2024001
+2026-07-03 17:22:40 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.2 ms) | user=teacher:T2024001
+2026-07-03 17:23:10 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.4 ms) | user=teacher:T2024001
+2026-07-03 17:23:40 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.2 ms) | user=teacher:T2024001
+2026-07-03 17:23:50 | INFO     | app | GET /api/scores  →  200  (59.3 ms) | user=teacher:T2024001
+2026-07-03 17:23:50 | INFO     | app | GET /api/scores  →  200  (56.5 ms) | user=teacher:T2024001
+2026-07-03 17:23:50 | INFO     | app | GET /api/scores  →  200  (27.5 ms) | user=teacher:T2024001
+2026-07-03 17:23:50 | INFO     | app | GET /api/scores  →  200  (36.3 ms) | user=teacher:T2024001
+2026-07-03 17:23:52 | INFO     | app | GET /api/scores/defense/grouped  →  200  (45.8 ms) | user=teacher:T2024001
+2026-07-03 17:23:52 | INFO     | app | GET /api/scores/defense/grouped  →  200  (30.0 ms) | user=teacher:T2024001
+2026-07-03 17:23:58 | INFO     | app | GET /api/notifications  →  200  (8.3 ms) | user=teacher:T2024001
+2026-07-03 17:24:10 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.9 ms) | user=teacher:T2024001
+2026-07-03 17:24:40 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.9 ms) | user=teacher:T2024001
+2026-07-03 17:25:10 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.3 ms) | user=teacher:T2024001
+2026-07-03 17:25:40 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.2 ms) | user=teacher:T2024001
+2026-07-03 17:26:10 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.2 ms) | user=teacher:T2024001
+2026-07-03 17:26:40 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.4 ms) | user=teacher:T2024001
+2026-07-03 17:27:10 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.5 ms) | user=teacher:T2024001
+2026-07-03 17:27:40 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.3 ms) | user=teacher:T2024001
+2026-07-03 17:28:10 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.4 ms) | user=teacher:T2024001
+2026-07-03 17:28:40 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.9 ms) | user=teacher:T2024001
+2026-07-03 17:29:10 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.8 ms) | user=teacher:T2024001
+2026-07-03 17:29:40 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.3 ms) | user=teacher:T2024001
+2026-07-03 17:30:10 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.4 ms) | user=teacher:T2024001
+2026-07-03 17:30:40 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.2 ms) | user=teacher:T2024001
+2026-07-03 17:31:10 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.3 ms) | user=teacher:T2024001
+2026-07-03 17:31:40 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.3 ms) | user=teacher:T2024001
+2026-07-03 17:32:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.5 ms) | user=teacher:T2024001
+2026-07-03 17:32:41 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.3 ms) | user=teacher:T2024001
+2026-07-03 17:33:13 | INFO     | app | GET /api/notifications/unread-count  →  200  (7.2 ms) | user=teacher:T2024001
+2026-07-03 17:34:13 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.4 ms) | user=teacher:T2024001
+2026-07-03 17:35:13 | INFO     | app | GET /api/notifications/unread-count  →  200  (3.0 ms) | user=teacher:T2024001
+2026-07-03 17:36:13 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.4 ms) | user=teacher:T2024001
+2026-07-03 17:37:13 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.6 ms) | user=teacher:T2024001
+2026-07-03 17:38:13 | INFO     | app | GET /api/notifications/unread-count  →  200  (3.2 ms) | user=teacher:T2024001
+2026-07-03 17:39:13 | INFO     | app | GET /api/notifications/unread-count  →  200  (3.3 ms) | user=teacher:T2024001
+2026-07-03 17:40:13 | INFO     | app | GET /api/notifications/unread-count  →  200  (3.1 ms) | user=teacher:T2024001
+2026-07-03 17:41:13 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.9 ms) | user=teacher:T2024001
+2026-07-03 17:42:13 | INFO     | app | GET /api/notifications/unread-count  →  200  (3.0 ms) | user=teacher:T2024001
+2026-07-03 17:43:13 | INFO     | app | GET /api/notifications/unread-count  →  200  (3.0 ms) | user=teacher:T2024001
+2026-07-03 17:44:13 | INFO     | app | GET /api/notifications/unread-count  →  200  (7.7 ms) | user=teacher:T2024001
+2026-07-03 17:45:13 | INFO     | app | GET /api/notifications/unread-count  →  200  (3.6 ms) | user=teacher:T2024001
+2026-07-03 17:46:13 | INFO     | app | GET /api/notifications/unread-count  →  200  (3.1 ms) | user=teacher:T2024001
+2026-07-03 17:47:13 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.4 ms) | user=teacher:T2024001
+2026-07-03 17:48:13 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.8 ms) | user=teacher:T2024001
+2026-07-03 17:49:13 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.4 ms) | user=teacher:T2024001
+2026-07-03 17:50:13 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.7 ms) | user=teacher:T2024001
+2026-07-03 17:51:13 | INFO     | app | GET /api/notifications/unread-count  →  200  (3.1 ms) | user=teacher:T2024001
+2026-07-03 17:52:13 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.9 ms) | user=teacher:T2024001
+2026-07-03 17:53:13 | INFO     | app | GET /api/notifications/unread-count  →  200  (1.4 ms) | user=teacher:T2024001
+2026-07-03 17:54:13 | INFO     | app | GET /api/notifications/unread-count  →  200  (3.1 ms) | user=teacher:T2024001
+2026-07-03 17:55:13 | INFO     | app | GET /api/notifications/unread-count  →  200  (3.1 ms) | user=teacher:T2024001
+2026-07-03 17:56:13 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.6 ms) | user=teacher:T2024001
+2026-07-03 17:57:13 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.7 ms) | user=teacher:T2024001
+2026-07-03 17:58:13 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.9 ms) | user=teacher:T2024001
+2026-07-03 17:59:13 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.4 ms) | user=teacher:T2024001
+2026-07-03 18:00:13 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.5 ms) | user=teacher:T2024001
+2026-07-03 18:01:13 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.6 ms) | user=teacher:T2024001
+2026-07-03 18:02:13 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.9 ms) | user=teacher:T2024001
+2026-07-03 18:03:13 | INFO     | app | GET /api/notifications/unread-count  →  200  (3.0 ms) | user=teacher:T2024001
+2026-07-03 18:04:13 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.7 ms) | user=teacher:T2024001
+2026-07-03 18:05:13 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.5 ms) | user=teacher:T2024001
+2026-07-03 18:06:13 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.5 ms) | user=teacher:T2024001
+2026-07-03 18:07:13 | INFO     | app | GET /api/notifications/unread-count  →  200  (3.1 ms) | user=teacher:T2024001
+2026-07-03 18:08:13 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.7 ms) | user=teacher:T2024001
+2026-07-03 18:09:13 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.7 ms) | user=teacher:T2024001
+2026-07-03 18:10:13 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.9 ms) | user=teacher:T2024001
+2026-07-03 18:11:13 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.6 ms) | user=teacher:T2024001
+2026-07-03 18:12:13 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.8 ms) | user=teacher:T2024001
+2026-07-03 18:13:13 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.9 ms) | user=teacher:T2024001
+2026-07-03 18:14:13 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.9 ms) | user=teacher:T2024001
+2026-07-03 18:15:13 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.6 ms) | user=teacher:T2024001
+2026-07-03 18:16:13 | INFO     | app | GET /api/notifications/unread-count  →  200  (3.0 ms) | user=teacher:T2024001
+2026-07-03 18:17:13 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.5 ms) | user=teacher:T2024001
+2026-07-03 18:18:13 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.3 ms) | user=teacher:T2024001
+2026-07-03 18:19:13 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.8 ms) | user=teacher:T2024001
+2026-07-03 18:20:13 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.7 ms) | user=teacher:T2024001
+2026-07-03 18:21:13 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.4 ms) | user=teacher:T2024001
+2026-07-03 18:22:13 | INFO     | app | GET /api/notifications/unread-count  →  200  (3.3 ms) | user=teacher:T2024001
+2026-07-03 18:23:13 | INFO     | app | GET /api/notifications/unread-count  →  200  (3.0 ms) | user=teacher:T2024001
+2026-07-03 18:24:13 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.7 ms) | user=teacher:T2024001
+2026-07-03 18:25:13 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.9 ms) | user=teacher:T2024001
+2026-07-03 18:26:13 | INFO     | app | GET /api/notifications/unread-count  →  200  (3.0 ms) | user=teacher:T2024001
+2026-07-03 18:27:13 | INFO     | app | GET /api/notifications/unread-count  →  200  (3.0 ms) | user=teacher:T2024001
+2026-07-03 18:28:13 | INFO     | app | GET /api/notifications/unread-count  →  200  (3.0 ms) | user=teacher:T2024001
+2026-07-03 18:29:13 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.8 ms) | user=teacher:T2024001
+2026-07-03 18:30:13 | INFO     | app | GET /api/notifications/unread-count  →  200  (3.0 ms) | user=teacher:T2024001
+2026-07-03 18:31:13 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.7 ms) | user=teacher:T2024001
+2026-07-03 22:09:08 | INFO     | app | GET /api/notifications/unread-count  →  200  (7.5 ms) | user=teacher:T2024001
+2026-07-03 22:09:10 | INFO     | app | GET /api/notifications  →  200  (34.5 ms) | user=teacher:T2024001
+2026-07-03 22:09:39 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.3 ms) | user=teacher:T2024001
+2026-07-03 22:10:09 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.3 ms) | user=teacher:T2024001
+2026-07-03 22:10:39 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.6 ms) | user=teacher:T2024001
+2026-07-03 22:11:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (3.1 ms) | user=teacher:T2024001
+2026-07-03 22:12:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.8 ms) | user=teacher:T2024001
+2026-07-03 22:13:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.8 ms) | user=teacher:T2024001
+2026-07-03 22:14:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (7.1 ms) | user=teacher:T2024001
+2026-07-03 22:15:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.6 ms) | user=teacher:T2024001
+2026-07-03 22:16:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.6 ms) | user=teacher:T2024001
+2026-07-03 22:17:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (3.0 ms) | user=teacher:T2024001
+2026-07-03 22:18:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.8 ms) | user=teacher:T2024001
+2026-07-03 22:19:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (3.0 ms) | user=teacher:T2024001
+2026-07-03 22:20:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.5 ms) | user=teacher:T2024001
+2026-07-03 22:21:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (3.2 ms) | user=teacher:T2024001
+2026-07-03 22:22:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (3.0 ms) | user=teacher:T2024001
+2026-07-03 22:23:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.3 ms) | user=teacher:T2024001
+2026-07-03 22:24:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.6 ms) | user=teacher:T2024001
+2026-07-03 22:25:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.5 ms) | user=teacher:T2024001
+2026-07-03 22:26:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.5 ms) | user=teacher:T2024001
+2026-07-03 22:26:33 | INFO     | app | GET /api/notifications  →  200  (5.4 ms) | user=teacher:T2024001
+2026-07-03 22:26:33 | INFO     | app | GET /api/notifications  →  200  (3.5 ms) | user=teacher:T2024001
+2026-07-03 22:26:34 | INFO     | app | GET /api/auth/me/profile  →  200  (9.4 ms) | user=teacher:T2024001
+2026-07-03 22:26:34 | INFO     | app | GET /api/auth/me/profile  →  200  (2.4 ms) | user=teacher:T2024001
+2026-07-03 22:26:35 | INFO     | app | GET /api/defense  →  200  (20.9 ms) | user=teacher:T2024001
+2026-07-03 22:26:35 | INFO     | app | GET /api/defense  →  200  (7.9 ms) | user=teacher:T2024001
+2026-07-03 22:26:36 | INFO     | app | GET /api/thesis  →  200  (21.0 ms) | user=teacher:T2024001
+2026-07-03 22:26:36 | INFO     | app | GET /api/thesis  →  200  (14.1 ms) | user=teacher:T2024001
+2026-07-03 22:26:36 | INFO     | app | GET /api/midterm/students/search  →  200  (10.7 ms) | user=teacher:T2024001
+2026-07-03 22:26:36 | INFO     | app | GET /api/midterm  →  200  (17.1 ms) | user=teacher:T2024001
+2026-07-03 22:26:36 | INFO     | app | GET /api/midterm/students/search  →  200  (9.0 ms) | user=teacher:T2024001
+2026-07-03 22:26:36 | INFO     | app | GET /api/midterm  →  200  (14.4 ms) | user=teacher:T2024001
+2026-07-03 22:26:36 | INFO     | app | GET /api/midterm/students/search  →  200  (6.0 ms) | user=teacher:T2024001
+2026-07-03 22:26:36 | INFO     | app | GET /api/proposals  →  200  (20.4 ms) | user=teacher:T2024001
+2026-07-03 22:26:36 | INFO     | app | GET /api/proposals  →  200  (16.8 ms) | user=teacher:T2024001
+2026-07-03 22:26:37 | INFO     | app | GET /api/applications  →  200  (19.1 ms) | user=teacher:T2024001
+2026-07-03 22:26:37 | INFO     | app | GET /api/applications  →  200  (12.7 ms) | user=teacher:T2024001
+2026-07-03 22:26:38 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.8 ms) | user=teacher:T2024001
+2026-07-03 22:27:08 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.2 ms) | user=teacher:T2024001
+2026-07-03 22:27:39 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.2 ms) | user=teacher:T2024001
+2026-07-03 22:28:09 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.3 ms) | user=teacher:T2024001
+2026-07-03 22:29:10 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.2 ms) | user=teacher:T2024001
+2026-07-03 22:30:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.4 ms) | user=teacher:T2024001
+2026-07-03 22:31:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.5 ms) | user=teacher:T2024001
+2026-07-03 22:32:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.9 ms) | user=teacher:T2024001
+2026-07-03 22:33:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.8 ms) | user=teacher:T2024001
+2026-07-03 22:34:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.4 ms) | user=teacher:T2024001
+2026-07-03 22:35:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.9 ms) | user=teacher:T2024001
+2026-07-03 22:36:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (3.1 ms) | user=teacher:T2024001
+2026-07-03 22:37:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (3.1 ms) | user=teacher:T2024001
+2026-07-03 22:38:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.3 ms) | user=teacher:T2024001
+2026-07-03 22:39:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.2 ms) | user=teacher:T2024001
+2026-07-03 22:40:00 | WARNING  | app | ⚠ JWT_SECRET_KEY 未设置，已自动生成随机密钥（777a09a9...）。生产环境请通过环境变量 JWT_SECRET_KEY 固定设置。
+2026-07-03 22:40:00 | INFO     | app | Flask 应用启动，共注册 100 条路由
+2026-07-03 22:40:00 | WARNING  | werkzeug |  * Debugger is active!
+2026-07-03 22:40:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (111.6 ms) | user=teacher:T2024001
+2026-07-03 22:40:14 | WARNING  | app | ⚠ JWT_SECRET_KEY 未设置，已自动生成随机密钥（2cc121db...）。生产环境请通过环境变量 JWT_SECRET_KEY 固定设置。
+2026-07-03 22:40:14 | INFO     | app | Flask 应用启动，共注册 100 条路由
+2026-07-03 22:40:14 | WARNING  | werkzeug |  * Debugger is active!
+2026-07-03 22:41:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (102.0 ms) | user=teacher:T2024001
+2026-07-03 22:42:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.9 ms) | user=teacher:T2024001
+2026-07-03 22:43:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.7 ms) | user=teacher:T2024001
+2026-07-03 22:44:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.3 ms) | user=teacher:T2024001
+2026-07-03 22:45:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.3 ms) | user=teacher:T2024001
+2026-07-03 22:46:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.7 ms) | user=teacher:T2024001
+2026-07-03 22:47:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.5 ms) | user=teacher:T2024001
+2026-07-03 22:48:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (3.1 ms) | user=teacher:T2024001
+2026-07-03 22:49:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (3.2 ms) | user=teacher:T2024001
+2026-07-03 22:50:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.2 ms) | user=teacher:T2024001
+2026-07-03 22:51:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.4 ms) | user=teacher:T2024001
+2026-07-03 22:52:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.3 ms) | user=teacher:T2024001
+2026-07-03 22:53:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.2 ms) | user=teacher:T2024001
+2026-07-03 22:54:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.4 ms) | user=teacher:T2024001
+2026-07-03 22:55:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.8 ms) | user=teacher:T2024001
+2026-07-03 22:56:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.8 ms) | user=teacher:T2024001
+2026-07-03 22:56:20 | WARNING  | app | ⚠ JWT_SECRET_KEY 未设置，已自动生成随机密钥（e340c8d6...）。生产环境请通过环境变量 JWT_SECRET_KEY 固定设置。
+2026-07-03 22:56:21 | INFO     | app | Flask 应用启动，共注册 100 条路由
+2026-07-03 22:56:21 | WARNING  | werkzeug |  * Debugger is active!
+2026-07-03 22:57:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (98.9 ms) | user=teacher:T2024001
+2026-07-03 22:58:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.6 ms) | user=teacher:T2024001
+2026-07-03 22:58:27 | INFO     | app | POST /api/auth/login  →  200  (248.2 ms)
+2026-07-03 22:58:27 | INFO     | app | GET /api/notifications/unread-count  →  200  (6.0 ms) | user=admin:1
+2026-07-03 22:58:27 | INFO     | app | GET /api/notifications/unread-count  →  200  (42.2 ms) | user=admin:1
+2026-07-03 22:58:28 | INFO     | app | GET /api/admin/stats  →  200  (212.5 ms) | user=admin:1
+2026-07-03 22:58:28 | INFO     | app | GET /api/admin/teacher-workload  →  200  (234.3 ms) | user=admin:1
+2026-07-03 22:58:28 | INFO     | app | GET /api/admin/stats  →  200  (106.6 ms) | user=admin:1
+2026-07-03 22:58:28 | INFO     | app | GET /api/admin/teacher-workload  →  200  (127.5 ms) | user=admin:1
+2026-07-03 22:58:28 | INFO     | app | GET /api/admin/stats/detail  →  200  (404.7 ms) | user=admin:1
+2026-07-03 22:58:28 | INFO     | app | GET /api/admin/stats/detail  →  200  (112.3 ms) | user=admin:1
+2026-07-03 22:58:29 | INFO     | app | GET /api/appeals  →  200  (11.0 ms) | user=admin:1
+2026-07-03 22:58:29 | INFO     | app | GET /api/appeals  →  200  (6.3 ms) | user=admin:1
+2026-07-03 22:58:29 | INFO     | app | GET /api/misc/majors  →  200  (6.2 ms) | user=admin:1
+2026-07-03 22:58:29 | INFO     | app | GET /api/misc/classes  →  200  (14.7 ms) | user=admin:1
+2026-07-03 22:58:29 | INFO     | app | GET /api/misc/majors  →  200  (3.7 ms) | user=admin:1
+2026-07-03 22:58:29 | INFO     | app | GET /api/misc/classes  →  200  (9.5 ms) | user=admin:1
+2026-07-03 22:58:58 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.3 ms) | user=admin:1
+2026-07-03 22:59:28 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.8 ms) | user=admin:1
+2026-07-03 22:59:58 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.5 ms) | user=admin:1
+2026-07-03 23:00:13 | WARNING  | app | ⚠ JWT_SECRET_KEY 未设置，已自动生成随机密钥（892af873...）。生产环境请通过环境变量 JWT_SECRET_KEY 固定设置。
+2026-07-03 23:00:13 | INFO     | app | Flask 应用启动，共注册 101 条路由
+2026-07-03 23:00:13 | WARNING  | werkzeug |  * Debugger is active!
+2026-07-03 23:00:21 | INFO     | app | GET /api/auth/me  →  200  (45.8 ms) | user=admin:1
+2026-07-03 23:00:21 | INFO     | app | GET /api/notifications/unread-count  →  200  (120.8 ms) | user=admin:1
+2026-07-03 23:00:21 | INFO     | app | GET /api/notifications/unread-count  →  200  (7.1 ms) | user=admin:1
+2026-07-03 23:00:21 | INFO     | app | GET /api/auth/me  →  200  (11.9 ms) | user=admin:1
+2026-07-03 23:00:21 | INFO     | app | GET /api/admin/stats  →  200  (323.7 ms) | user=admin:1
+2026-07-03 23:00:21 | INFO     | app | GET /api/admin/teacher-workload  →  200  (347.2 ms) | user=admin:1
+2026-07-03 23:00:21 | INFO     | app | GET /api/admin/stats  →  200  (107.0 ms) | user=admin:1
+2026-07-03 23:00:21 | INFO     | app | GET /api/admin/teacher-workload  →  200  (115.4 ms) | user=admin:1
+2026-07-03 23:00:21 | INFO     | app | GET /api/admin/stats/detail  →  200  (516.3 ms) | user=admin:1
+2026-07-03 23:00:21 | INFO     | app | GET /api/admin/stats/detail  →  200  (108.5 ms) | user=admin:1
+2026-07-03 23:00:52 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.3 ms) | user=admin:1
+2026-07-03 23:01:22 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.3 ms) | user=admin:1
+2026-07-03 23:01:52 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.3 ms) | user=admin:1
+2026-07-03 23:02:22 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.4 ms) | user=admin:1
+2026-07-03 23:02:52 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.4 ms) | user=admin:1
+2026-07-03 23:04:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.8 ms) | user=admin:1
+2026-07-03 23:04:55 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.8 ms) | user=admin:1
+2026-07-03 23:04:57 | INFO     | app | GET /api/notifications/unread-count  →  200  (8.2 ms) | user=admin:1
+2026-07-03 23:04:57 | INFO     | app | GET /api/auth/me  →  200  (9.4 ms) | user=admin:1
+2026-07-03 23:04:57 | INFO     | app | GET /api/notifications/unread-count  →  200  (4.2 ms) | user=admin:1
+2026-07-03 23:04:57 | INFO     | app | GET /api/auth/me  →  200  (3.0 ms) | user=admin:1
+2026-07-03 23:04:57 | INFO     | app | GET /api/admin/stats  →  200  (121.1 ms) | user=admin:1
+2026-07-03 23:04:57 | INFO     | app | GET /api/admin/teacher-workload  →  200  (155.6 ms) | user=admin:1
+2026-07-03 23:04:57 | INFO     | app | GET /api/admin/stats  →  200  (83.3 ms) | user=admin:1
+2026-07-03 23:04:57 | INFO     | app | GET /api/admin/teacher-workload  →  200  (99.6 ms) | user=admin:1
+2026-07-03 23:04:57 | INFO     | app | GET /api/admin/stats/detail  →  200  (288.0 ms) | user=admin:1
+2026-07-03 23:04:57 | INFO     | app | GET /api/admin/stats/detail  →  200  (104.2 ms) | user=admin:1
+2026-07-03 23:04:57 | INFO     | app | GET /api/appeals  →  200  (9.4 ms) | user=admin:1
+2026-07-03 23:04:57 | INFO     | app | GET /api/appeals  →  200  (6.1 ms) | user=admin:1
+2026-07-03 23:04:58 | INFO     | app | GET /api/deadlines  →  200  (5.4 ms) | user=admin:1
+2026-07-03 23:04:58 | INFO     | app | GET /api/deadlines  →  200  (2.9 ms) | user=admin:1
+2026-07-03 23:04:59 | INFO     | app | GET /api/misc/majors  →  200  (3.9 ms) | user=admin:1
+2026-07-03 23:04:59 | INFO     | app | GET /api/misc/classes  →  200  (14.2 ms) | user=admin:1
+2026-07-03 23:04:59 | INFO     | app | GET /api/misc/majors  →  200  (2.6 ms) | user=admin:1
+2026-07-03 23:04:59 | INFO     | app | GET /api/misc/classes  →  200  (8.8 ms) | user=admin:1
+2026-07-03 23:05:27 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.6 ms) | user=admin:1
+2026-07-03 23:05:57 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.2 ms) | user=admin:1
+2026-07-03 23:06:27 | INFO     | app | GET /api/notifications/unread-count  →  200  (3.8 ms) | user=admin:1
+2026-07-03 23:06:57 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.2 ms) | user=admin:1
+2026-07-03 23:07:07 | WARNING  | app | ⚠ JWT_SECRET_KEY 未设置，已自动生成随机密钥（d3e2d50d...）。生产环境请通过环境变量 JWT_SECRET_KEY 固定设置。
+2026-07-03 23:07:07 | INFO     | app | Flask 应用启动，共注册 101 条路由
+2026-07-03 23:07:07 | WARNING  | werkzeug |  * Debugger is active!
+2026-07-03 23:07:12 | WARNING  | app | ⚠ JWT_SECRET_KEY 未设置，已自动生成随机密钥（b4df3f33...）。生产环境请通过环境变量 JWT_SECRET_KEY 固定设置。
+2026-07-03 23:07:12 | INFO     | app | Flask 应用启动，共注册 101 条路由
+2026-07-03 23:07:12 | WARNING  | werkzeug |  * Debugger is active!
+2026-07-03 23:07:16 | WARNING  | app | ⚠ JWT_SECRET_KEY 未设置，已自动生成随机密钥（cc37c55d...）。生产环境请通过环境变量 JWT_SECRET_KEY 固定设置。
+2026-07-03 23:07:16 | INFO     | app | Flask 应用启动，共注册 101 条路由
+2026-07-03 23:07:16 | WARNING  | werkzeug |  * Debugger is active!
+2026-07-03 23:07:20 | WARNING  | app | ⚠ JWT_SECRET_KEY 未设置，已自动生成随机密钥（562120f0...）。生产环境请通过环境变量 JWT_SECRET_KEY 固定设置。
+2026-07-03 23:07:20 | INFO     | app | Flask 应用启动，共注册 101 条路由
+2026-07-03 23:07:20 | WARNING  | werkzeug |  * Debugger is active!
+2026-07-03 23:07:27 | WARNING  | app | ⚠ JWT_SECRET_KEY 未设置，已自动生成随机密钥（cb0ecc46...）。生产环境请通过环境变量 JWT_SECRET_KEY 固定设置。
+2026-07-03 23:07:27 | INFO     | app | Flask 应用启动，共注册 101 条路由
+2026-07-03 23:07:27 | WARNING  | werkzeug |  * Debugger is active!
+2026-07-03 23:07:27 | INFO     | app | GET /api/notifications/unread-count  →  200  (79.1 ms) | user=admin:1
+2026-07-03 23:16:56 | WARNING  | app | ⚠ JWT_SECRET_KEY 未设置，已自动生成随机密钥（3fbec712...）。生产环境请通过环境变量 JWT_SECRET_KEY 固定设置。
+2026-07-03 23:16:57 | INFO     | app | Flask 应用启动，共注册 101 条路由
+2026-07-03 23:16:58 | WARNING  | app | ⚠ JWT_SECRET_KEY 未设置，已自动生成随机密钥（470db419...）。生产环境请通过环境变量 JWT_SECRET_KEY 固定设置。
+2026-07-03 23:16:58 | INFO     | app | Flask 应用启动，共注册 101 条路由
+2026-07-03 23:16:58 | WARNING  | werkzeug |  * Debugger is active!
+2026-07-03 23:16:58 | WARNING  | app | POST /api/auth/login  →  401  (78.1 ms)
+2026-07-03 23:17:05 | WARNING  | app | POST /api/auth/login  →  401  (2.5 ms)
+2026-07-03 23:17:06 | WARNING  | app | POST /api/auth/login  →  401  (1.8 ms)
+2026-07-03 23:17:06 | WARNING  | app | POST /api/auth/login  →  401  (1.9 ms)
+2026-07-03 23:17:06 | WARNING  | app | POST /api/auth/login  →  401  (2.3 ms)
+2026-07-03 23:17:07 | WARNING  | app | POST /api/auth/login  →  401  (2.0 ms)
+2026-07-03 23:17:07 | WARNING  | app | POST /api/auth/login  →  401  (2.2 ms)
+2026-07-03 23:17:08 | WARNING  | app | POST /api/auth/login  →  401  (2.0 ms)
+2026-07-03 23:21:57 | INFO     | app | POST /api/auth/login  →  200  (223.7 ms)
+2026-07-03 23:21:57 | INFO     | app | GET /api/notifications/unread-count  →  200  (19.8 ms) | user=admin:1
+2026-07-03 23:21:57 | INFO     | app | GET /api/notifications/unread-count  →  200  (10.3 ms) | user=admin:1
+2026-07-03 23:21:57 | INFO     | app | GET /api/admin/stats  →  200  (173.2 ms) | user=admin:1
+2026-07-03 23:21:58 | INFO     | app | GET /api/admin/teacher-workload  →  200  (214.3 ms) | user=admin:1
+2026-07-03 23:21:58 | INFO     | app | GET /api/admin/stats  →  200  (87.4 ms) | user=admin:1
+2026-07-03 23:21:58 | INFO     | app | GET /api/admin/teacher-workload  →  200  (100.0 ms) | user=admin:1
+2026-07-03 23:21:58 | INFO     | app | GET /api/admin/stats/detail  →  200  (343.2 ms) | user=admin:1
+2026-07-03 23:21:58 | INFO     | app | GET /api/admin/stats/detail  →  200  (89.9 ms) | user=admin:1
+2026-07-03 23:21:59 | INFO     | app | GET /api/misc/majors  →  200  (6.0 ms) | user=admin:1
+2026-07-03 23:21:59 | INFO     | app | GET /api/misc/classes  →  200  (11.4 ms) | user=admin:1
+2026-07-03 23:21:59 | INFO     | app | GET /api/misc/majors  →  200  (3.0 ms) | user=admin:1
+2026-07-03 23:21:59 | INFO     | app | GET /api/misc/classes  →  200  (9.2 ms) | user=admin:1
+2026-07-03 23:22:02 | INFO     | app | GET /api/admin/logs  →  200  (8.7 ms) | user=admin:1
+2026-07-03 23:22:02 | INFO     | app | GET /api/admin/logs  →  200  (5.4 ms) | user=admin:1
+2026-07-03 23:22:07 | INFO     | app | GET /api/notifications  →  200  (6.7 ms) | user=admin:1
+2026-07-03 23:22:07 | INFO     | app | GET /api/notifications  →  200  (4.4 ms) | user=admin:1
+2026-07-03 23:22:08 | INFO     | app | GET /api/auth/me/profile  →  200  (3.6 ms) | user=admin:1
+2026-07-03 23:22:08 | INFO     | app | GET /api/auth/me/profile  →  200  (1.8 ms) | user=admin:1
+2026-07-03 23:22:28 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.5 ms) | user=admin:1
+2026-07-03 23:22:58 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.9 ms) | user=admin:1
+2026-07-03 23:23:28 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.9 ms) | user=admin:1
+2026-07-03 23:23:58 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.9 ms) | user=admin:1
+2026-07-03 23:24:28 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.3 ms) | user=admin:1
+2026-07-03 23:24:57 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.4 ms) | user=admin:1
+2026-07-03 23:25:27 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.4 ms) | user=admin:1
+2026-07-03 23:25:57 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.8 ms) | user=admin:1
+2026-07-03 23:26:27 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.7 ms) | user=admin:1
+2026-07-03 23:26:57 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.4 ms) | user=admin:1
+2026-07-03 23:27:27 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.2 ms) | user=admin:1
+2026-07-03 23:27:57 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.2 ms) | user=admin:1
+2026-07-03 23:28:27 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.3 ms) | user=admin:1
+2026-07-03 23:28:57 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.4 ms) | user=admin:1
+2026-07-03 23:29:27 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.9 ms) | user=admin:1
+2026-07-03 23:29:58 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.4 ms) | user=admin:1
+2026-07-03 23:30:28 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.4 ms) | user=admin:1
+2026-07-03 23:31:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.8 ms) | user=admin:1
+2026-07-03 23:32:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.3 ms) | user=admin:1
+2026-07-03 23:33:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.9 ms) | user=admin:1
+2026-07-03 23:34:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.6 ms) | user=admin:1
+2026-07-03 23:35:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (3.0 ms) | user=admin:1
+2026-07-03 23:36:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.6 ms) | user=admin:1
+2026-07-03 23:37:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.9 ms) | user=admin:1
+2026-07-03 23:38:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.6 ms) | user=admin:1
+2026-07-03 23:39:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.2 ms) | user=admin:1
+2026-07-03 23:40:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (3.1 ms) | user=admin:1
+2026-07-03 23:41:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.6 ms) | user=admin:1
+2026-07-03 23:42:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.7 ms) | user=admin:1
+2026-07-03 23:43:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (3.1 ms) | user=admin:1
+2026-07-03 23:44:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.9 ms) | user=admin:1
+2026-07-03 23:45:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.8 ms) | user=admin:1
+2026-07-03 23:46:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (3.1 ms) | user=admin:1
+2026-07-03 23:47:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.7 ms) | user=admin:1
+2026-07-03 23:48:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (3.1 ms) | user=admin:1
+2026-07-03 23:49:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.6 ms) | user=admin:1
+2026-07-03 23:50:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.4 ms) | user=admin:1
+2026-07-03 23:51:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.9 ms) | user=admin:1
+2026-07-03 23:52:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.9 ms) | user=admin:1
+2026-07-03 23:53:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.6 ms) | user=admin:1
+2026-07-03 23:54:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.9 ms) | user=admin:1
+2026-07-03 23:55:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.9 ms) | user=admin:1
+2026-07-03 23:56:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.7 ms) | user=admin:1
+2026-07-03 23:57:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.5 ms) | user=admin:1
+2026-07-03 23:58:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (3.2 ms) | user=admin:1
+2026-07-03 23:59:11 | INFO     | app | GET /api/notifications/unread-count  →  200  (2.3 ms) | user=admin:1

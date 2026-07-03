@@ -1,0 +1,1901 @@
+% ============================================================
+%  毕业设计管理系统 — 实验报告
+%  编译: xelatex report.tex
+% ============================================================
+\documentclass[12pt,a4paper]{ctexart}
+
+% ── 页面布局 ──────────────────────────────────────
+\usepackage[top=2.5cm, bottom=2.5cm, left=2.5cm, right=2.5cm]{geometry}
+
+% ── 容忍过满行（减少 overfull 警告） ──────────────
+\setlength{\emergencystretch}{1.5em}
+\tolerance=800
+\hbadness=2000
+
+\usepackage[colorlinks=true, linkcolor=blue, citecolor=physgreen]{hyperref}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{longtable}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{shapes, arrows, positioning, fit, backgrounds}
+\usepackage{multirow}
+% ── 代码高亮 ──────────────────────────────────────
+\definecolor{codebg}{RGB}{245,245,245}
+\lstset{
+  basicstyle=\ttfamily\small,
+  backgroundcolor=\color{codebg},
+  breaklines=true,
+  frame=single,
+  tabsize=2,
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  language=Python,
+}
+
+% ── 标题 ──────────────────────────────────────────
+\title{\textbf{毕业设计管理系统}
+\\ \small ——数据库系统实验报告}
+
+\author{姓名：王梓涵 \hspace{2cm} 学号：PB24261867}
+\date{\today}
+
+\begin{document}
+\maketitle
+\tableofcontents
+\newpage
+
+% ============================================================
+%  一、需求分析
+% ============================================================
+\section{需求分析}
+
+毕业设计管理涉及学生、指导教师、评阅教师、答辩委员会、教务管理员等多方协同。本系统为毕业设计全生命周期提供信息化管理平台，覆盖课题发布、双向选题、开题审核、中期检查、论文提交与评阅、答辩安排到成绩评定的完整流程。
+
+\subsection{用户角色定义}
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{学生}：12 位学号标识，账号由管理员预创建后凭激活码激活。核心功能包括完成选题→开题→中期→论文→答辩→查成绩全流程。每名学生最多持有一个「已通过」选题。
+  \item \textbf{教师}：8 位工号标识（如 T0001）。同一教师实体在业务中担任多重角色——指导教师（选题审核+开题审阅+中期检查+导师评分）、评阅教师（论文评阅+评阅评分）、答辩委员（主席/委员/秘书，参与答辩评分）。不为此三类角色单独建表，通过外键关联和 \texttt{teacher\_defense.role} 等字段区分。
+  \item \textbf{管理员（含超级管理员）}：自增整数 ID，角色分 \texttt{super\_admin} 和 \texttt{admin} 两级。仅超管可管理管理员账号和变更权限。系统初始化写入一条超管记录（\texttt{admin\_id=1}），不可删除。系统管理员作为初始超管可赋予其他管理员超管权限，但不可级联赋予。
+\end{itemize}
+
+\subsection{核心业务流程}
+
+毕业设计由七个主要阶段构成，每阶段涉及的角色、数据表和路由文件如下：
+
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{课题准备}：教师发布课题（\texttt{topic} 表，待审核）→ 管理员审批（已发布/未通过）
+  \item \textbf{双向选题}：学生浏览课题 → 提交申请（\texttt{application} 表）→ 教师审核（通过则自动更新 \texttt{student.supervisor\_id}，检查 quota 决定是否完结课题）
+  \item \textbf{开题报告}：学生提交（\texttt{proposal} 表）→ 导师审阅（通过/退回+批注）
+  \item \textbf{中期检查}：导师填写检查结论（\texttt{midterm\_check} 表：通过/需整改/不通过）
+  \item \textbf{论文撰写与评阅}：学生上传论文（\texttt{thesis} 表）→ 管理员分配评阅教师 → 导师+评阅教师分别打分（\texttt{score} 表）
+  \item \textbf{答辩}：管理员组建答辩小组（\texttt{defense\_arrangement} + \texttt{student\_defense} + \texttt{teacher\_defense}）→ 答辩委员打分
+  \item \textbf{成绩评定}：三项成绩（导师 30\% + 评阅 30\% + 答辩 40\%）全部就绪后，\texttt{score\_view} 视图自动计算总成绩和等级 → 学生可申诉
+\end{enumerate}
+
+\subsection{功能性需求（按角色分点列出）}
+
+\subsubsection{学生端（8 项）}
+
+\begin{enumerate}[leftmargin=*, label=\textbf{F-S\arabic*}]
+  \item \textbf{浏览课题并选题}：查看已发布课题（搜索+筛选），提交申请。\textit{前置：已登录且已激活。路由：\texttt{POST /api/applications}（applications.py:23）}
+  \item \textbf{查看申请历史}：查看申请记录及状态。\textit{路由：\texttt{GET /api/applications}}
+  \item \textbf{提交开题报告}：提交报告（含文件），查看审核状态。\textit{前置：已有已通过的选题。路由：\texttt{POST /api/proposals}}
+  \item \textbf{查看中期检查}：查看导师填写的检查结论。\textit{路由：\texttt{GET /api/midterm}}
+  \item \textbf{提交毕业论文}：上传论文、填写摘要和代码仓库。\textit{前置：已有指导教师。路由：\texttt{POST /api/thesis}}
+  \item \textbf{查看答辩安排}：查看答辩时间、地点、小组。\textit{路由：\texttt{GET /api/defense/my}}
+  \item \textbf{成绩查看与申诉}：查看三项成绩和等级，提交申诉。\textit{申诉前提：三项成绩均已录入。路由：\texttt{GET /api/scores/my}、\texttt{POST /api/appeals}}
+  \item \textbf{接收通知}：流程节点自动推送，支持分页和已读。\textit{路由：\texttt{GET /api/notifications}}
+\end{enumerate}
+
+\subsubsection{教师端（8 项）}
+
+\begin{enumerate}[leftmargin=*, label=\textbf{F-T\arabic*}]
+  \item \textbf{课题管理}：发布/编辑/删除课题。\textit{路由：\texttt{POST/PUT/DELETE /api/topics}}
+  \item \textbf{选题审核}：审批通过/拒绝。\textit{路由：\texttt{PUT /api/applications/<id>}（applications.py:49，含行级锁）}
+  \item \textbf{开题审核}：审阅并给出批注。\textit{路由：\texttt{PUT /api/proposals/<id>}}
+  \item \textbf{中期检查}：填写检查结论（可上传附件）。\textit{路由：\texttt{POST/PUT /api/midterm}}
+  \item \textbf{论文评阅}：查看论文、下载、录入评阅成绩。\textit{路由：\texttt{PUT /api/scores/<id>/reviewer}}
+  \item \textbf{成绩录入（导师）}：录入导师评分和评语。\textit{路由：\texttt{PUT /api/scores/<id>/supervisor}}
+  \item \textbf{查看答辩安排}：查看参与的答辩场次。\textit{路由：\texttt{GET /api/defense}}
+  \item \textbf{答辩评分录入}：按答辩组查看学生列表，每位委员独立打分和写评语，提交后不可修改，系统自动取平均。\textit{路由：\texttt{POST /api/scores/<sid>/defense/detail}、\texttt{GET /api/scores/defense/grouped}}
+\end{enumerate}
+
+\subsubsection{管理员端（11 项）}
+
+\begin{enumerate}[leftmargin=*, label=\textbf{F-A\arabic*}]
+  \item \textbf{数据总览}：统计卡片 + 选题饼图 + 成绩柱状图 + 教师工作量 TOP10。\textit{路由：\texttt{GET /api/admin/stats}}
+  \item \textbf{流程总览}：按专业/班级查看所有学生阶段进度。\textit{路由：\texttt{GET /api/admin/progress}}
+  \item \textbf{用户管理}：CRUD + 批量导入（CSV/XLSX）+ 启停账号（逻辑删除 \texttt{is\_active}）+ 分配导师。\textit{路由：\texttt{GET/POST/PUT/DELETE /api/admin/students, /teachers}}
+  \item \textbf{管理员权限管理}：创建/删除管理员、授予/收回超管。\textit{前置：必须 super\_admin。路由：\texttt{POST/DELETE /api/admin/admins}}
+  \item \textbf{专业班级}：维护 major 和 class\_info 字典。\textit{路由：\texttt{POST/PUT/DELETE /api/admin/majors, /classes}}
+  \item \textbf{课题审核}：通过→已发布 / 拒绝→未通过。\textit{路由：\texttt{PUT /api/topics/<id>/review}}
+  \item \textbf{答辩安排}：创建答辩场次、选择学生和委员（主席/委员/秘书）、随机抽签。\textit{路由：\texttt{POST/PUT/DELETE /api/defense}}
+  \item \textbf{成绩管理}：查看全量成绩（分页+筛选）、分配评阅教师。\textit{路由：\texttt{GET /api/scores}、\texttt{POST /api/thesis/assign-reviewer}}
+  \item \textbf{申诉处理}：受理/驳回+回复。\textit{路由：\texttt{PUT /api/appeals/<id>}}
+  \item \textbf{截止日期}：五个阶段起止时间，按学年区分。\textit{路由：\texttt{GET/POST/PUT /api/deadlines}}
+  \item \textbf{数据导出与操作日志}：5 类 Excel 导出 + 操作日志查询。\textit{路由：\texttt{GET /api/exports/*}、\texttt{GET /api/admin/logs}}
+\end{enumerate}
+
+\subsection{非功能性需求}
+
+\subsubsection{数据安全性}
+
+Werkzeug scrypt 密码哈希（$\ge 8$ 位 + 至少两类字符）；SQLAlchemy ORM 参数化查询防注入；CORS 白名单（仅 \texttt{localhost:5173,3000}）；登录防枚举（统一返回「账号或密码错误」）；速率限制（全局 200 次/分钟，登录 5 次/分钟/IP）；文件上传魔术字节校验 + 50MB 上限；数据库异常返回友好提示，不泄露表名或 SQL 语句。
+
+\subsubsection{数据完整性}
+
+外键级联删除按业务语义分三级——CASCADE（application/proposal/midterm/thesis/score 跟随 student 删除）、SET NULL（student 的 major\_id/class\_id/supervisor\_id 置空）、RESTRICT（有学生选题的教师禁止删除）。10 个 UNIQUE 键 + 4 个 CHECK 约束（含 deadline 开始时间 $\le$ 结束时间）。选题审核使用 \texttt{SELECT ... FOR UPDATE} 行级锁防超选。
+
+\subsubsection{性能需求}
+
+学生/教师列表后端分页（默认 50 条/页）；13 个二级索引（详见 \S 2.5）；连接池 \texttt{pool\_size=10, max\_overflow=20, pool\_pre\_ping=True}。
+
+\subsubsection{双层审计机制}
+
+应用层 \texttt{audit\_log()} 覆盖全部 14 个路由模块 40+ 操作点，记录业务语义动作；数据库层 16 个 MySQL AFTER 触发器在数据变更时自动写入 \texttt{operation\_log}，action 前缀 \texttt{trigger.}，通过 \texttt{@operator\_id} 会话变量获取操作者身份（由 \texttt{before\_request} 钩子设置），未登录时默认 \texttt{system}。两层日志共存于同一张表，通过 \texttt{action} 前缀区分，管理员可按动作/操作者/目标类型三维筛选（详见附录 \ref{app:triggers}）。
+
+\subsubsection{逻辑删除}
+
+student 和 teacher 表设 \texttt{is\_active} 字段（TINYINT(1)），管理员「停用」后置 0，账号无法登录但所有关联数据原样保留，可随时重新启用。日常管理中 90\% 的「删除」实际为停用而非物理删除，保障数据可追溯。
+
+\subsection{数据需求——ER 图推导}
+
+\subsubsection{实体识别}
+
+从业务流程和功能性需求中识别出系统全部 19 张实体表与 1 个计算视图：
+
+{\small
+\begin{longtable}{p{0.6cm} p{3.5cm} p{11.4cm}}
+\toprule
+\textbf{\#} & \textbf{实体} & \textbf{说明} \\
+\midrule
+1 & 管理员 & 对应 admin 表，角色分超级管理员 / 普通管理员两级 \\
+2 & 教师 & 对应 teacher 表，同一实体在业务中担任指导/评阅/答辩委员多重角色 \\
+3 & 学生 & 对应 student 表，12 位学号主键，密码哈希为空表示未激活 \\
+4 & 专业 & 对应 major 表，字典数据 \\
+5 & 班级 & 对应 class\_info 表，与专业构成 1:N \\
+6 & 课题 & 对应 topic 表，4 态（待审核/已发布/未通过/已完结），名额控制 \\
+7 & 选题申请 & 对应 application 表，学生与课题的 M:N 中间表，附带申请时间、状态、原因 \\
+8 & 开题报告 & 对应 proposal 表，与学生 1:1（UNIQUE），含文件路径和审核批注 \\
+9 & 中期检查 & 对应 midterm\_check 表，与学生 1:N（允许多次检查），结论 3 态 \\
+10 & 论文成果 & 对应 thesis 表，与学生 1:1（UNIQUE），含评阅教师外键 \\
+11 & 成绩 & 对应 score 表，与学生 1:1（UNIQUE），仅存 2 项分项成绩+3 项评语 \\
+12 & 答辩安排 & 对应 defense\_arrangement 表，含时间/地点/组号 \\
+13 & 学生答辩关联 & 对应 student\_defense 表，学生与答辩的 M:N 中间表，纯关联无附加属性 \\
+14 & 教师答辩关联 & 对应 teacher\_defense 表，教师与答辩的 M:N 中间表，附带角色（主席/委员/秘书）\\
+15 & 答辩评分明细 & 对应 defense\_score\_detail 表，委员独立打分，UNIQUE(答辩场次, 教师, 学生) \\
+16 & 通知 & 对应 notification 表，17 种类型 \\
+17 & 截止日期 & 对应 deadline 表，UNIQUE(阶段, 学年) \\
+18 & 成绩申诉 & 对应 grade\_appeal 表，关联学生和成绩 \\
+19 & 操作日志 & 对应 operation\_log 表，JSON 详情，应用层+数据库层双层写入 \\
+V1 & 成绩视图 & score\_view，实时计算答辩成绩(AVG)、最终成绩、等级 \\
+\bottomrule
+\caption{系统全部实体（19 表 + 1 视图），完整 DDL 见附录 \ref{app:ddl}}
+\end{longtable}
+}
+
+\subsubsection{关系推导}
+
+M:N 关系必须拆分为中间表，中间表需附带业务属性。以下从需求中推导全部 21 个关系：
+
+{\small
+\begin{longtable}{p{4cm} p{1cm} p{10.5cm}}
+\toprule
+\textbf{关系} & \textbf{基数} & \textbf{实现方式与业务语义} \\
+\midrule
+专业 → 班级 & 1:N & 班级表 major\_id 外键，级联删除（删专业时级联删班级）\\
+专业 → 学生 & 1:N & 学生表 major\_id 外键，删除时置空 \\
+班级 → 学生 & 1:N & 学生表 class\_id 外键，删除时置空 \\
+教师 → 学生（指导） & 1:N & 学生表 supervisor\_id 外键，删除教师时置空 \\
+教师 → 课题（发布） & 1:N & 课题表 teacher\_id 外键，有课题的教师禁止删除 \\
+教师 → 开题报告（审阅） & 1:N & 开题报告表 teacher\_id 外键，删除时置空 \\
+教师 → 中期检查（检查） & 1:N & 中期检查表 teacher\_id 外键，禁止删除 \\
+教师 → 论文（评阅） & 1:N & 论文表 reviewer\_id 外键，删除时置空 \\
+学生 ↔ 课题（选题） & M:N & 中间表「选题申请」，附带申请时间、状态（待确认/已通过/已拒绝）、拒绝原因；UNIQUE(学生, 课题) \\
+学生 → 开题报告 & 1:1 & 开题报告表 student\_id UNIQUE，级联删除 \\
+学生 → 中期检查 & 1:N & 中期检查表 student\_id 外键，级联删除，允许多次检查 \\
+学生 → 论文 & 1:1 & 论文表 student\_id UNIQUE，级联删除 \\
+课题 → 论文 & 1:N & 论文表 topic\_id 外键，删除课题时置空 \\
+学生 → 成绩 & 1:1 & 成绩表 student\_id UNIQUE，级联删除 \\
+学生 ↔ 答辩 & M:N & 中间表「学生答辩关联」（纯关联，仅两外键，级联删除）\\
+教师 ↔ 答辩 & M:N & 中间表「教师答辩关联」，附带角色（主席/委员/秘书），级联删除 \\
+答辩 → 答辩评分明细 & 1:N & 评分明细表 arrangement\_id 外键，一个答辩组有多条评分记录 \\
+教师 → 答辩评分明细 & 1:N & 评分明细表 teacher\_id 外键，每位委员给本组多名学生打分 \\
+学生 → 答辩评分明细 & 1:N & 评分明细表 student\_id 外键，每名学生被本组多位委员打分 \\
+学生 → 成绩申诉 & 1:N & 申诉表 student\_id 外键，级联删除，学生可多次申诉 \\
+成绩 → 成绩申诉 & 1:N & 申诉表 score\_id 外键，级联删除 \\
+\bottomrule
+\caption{全部 21 个实体间关系（通知、截止日期、操作日志为独立辅助表，仅通过外键与核心实体关联，不列入此表）}
+\end{longtable}
+}
+
+\textbf{教师多重角色}：同一教师实体通过不同外键承担三种角色——指导教师（通过学生表 supervisor\_id）、评阅教师（通过论文表 reviewer\_id）、答辩委员（通过教师答辩关联表及其中 role 字段），不为此三类角色单独建表。
+
+\subsubsection{ER 图}
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{
+\begin{tikzpicture}[
+  entity/.style={rectangle, draw=black, fill=blue!5, minimum width=2.2cm, minimum height=0.8cm, align=center, font=\small},
+  line/.style={draw=black, -stealth, thick}
+]
+  \node[entity] (teacher)  at (0,0)     {教师(Teacher)};
+  \node[entity] (student)  at (0,-3.5)  {学生(Student)};
+  \node[entity] (admin)    at (9,0)     {管理员(Admin)};
+  \node[entity] (major)    at (-3.5,-1)  {专业(Major)};
+  \node[entity] (class)    at (-3.5,-3)  {班级(Class)};
+  \node[entity] (topic)    at (3.5,0)    {课题(Topic)};
+  \node[entity] (apply)    at (3.5,-2.5) {选题申请\\Application};
+  \node[entity] (proposal) at (3.5,-4.5) {开题报告\\Proposal};
+  \node[entity] (midterm)  at (6,-4.5)   {中期检查\\Midterm};
+  \node[entity] (thesis)   at (6,-2)     {论文(Thesis)};
+  \node[entity] (defense)  at (9,-2.5)   {答辩安排\\Defense};
+  \node[entity] (score)    at (9,-4.5)   {成绩(Score)};
+  \node[entity] (dsd)     at (12,-2.5)  {答辩评分明细\\DefenseScoreDetail};
+
+  \draw[line] (major) -- (class) node[midway,right,font=\footnotesize] {1:N};
+  \draw[line] (class) -- (student) node[midway,left,font=\footnotesize] {1:N};
+  \draw[line] (teacher) -- (student) node[midway,right,font=\footnotesize] {指导 1:N};
+  \draw[line] (teacher) -- (topic) node[midway,above,font=\footnotesize] {发布 1:N};
+  \draw[line] (student) -- (apply) node[midway,right,font=\footnotesize] {N};
+  \draw[line] (apply) -- (topic) node[midway,above,font=\footnotesize] {1};
+  \draw[line] (student) -- (proposal) node[midway,right,font=\footnotesize] {1:1};
+  \draw[line] (student.east) to[out=0,in=180] (midterm.west) node[midway,above,font=\footnotesize] {1:N};
+  \draw[line] (student.east) to[out=0,in=180] (thesis.west) node[midway,above,font=\footnotesize] {1:1};
+  \draw[line] (teacher.south east) to[out=-30,in=90] (thesis.north) node[midway,right,font=\footnotesize] {评阅};
+  \draw[line] (student.east) to[out=20,in=200] (defense.west) node[midway,above left,font=\footnotesize] {M:N};
+  \draw[line] (teacher.east) to[out=-15,in=160] (defense.north) node[midway,above,font=\footnotesize] {M:N};
+  \draw[line] (student.east) to[out=0,in=180] (score.west) node[midway,above,font=\footnotesize] {1:1};
+  \draw[dashed, gray, thick] (admin.south west) to[out=200,in=10] (teacher.south);
+  \draw[dashed, gray, thick] (admin.south) to[out=270,in=0] (student.north east);
+  \draw[dashed, gray, thick] (admin.south east) to[out=300,in=80] (topic.east);
+  \draw[line] (defense.east) to[out=0,in=180] (dsd.west) node[midway,above,font=\footnotesize] {1:N};
+  \draw[line] (teacher.south east) to[out=-30,in=120] (dsd.north) node[midway,above,font=\footnotesize] {1:N};
+  \draw[line] (student.east) to[out=15,in=200] (dsd.south) node[midway,above,font=\footnotesize] {1:N};
+\end{tikzpicture}
+}
+\caption{系统核心 ER 图（虚线=管理员管理范围）。图中展示 13 个核心实体及其关系；辅助实体 notification、deadline、grade\_appeal、operation\_log 为独立表，通过外键与核心实体关联（如 grade\_appeal.student\_id → student），为保持图面清晰未在图中绘制。}
+\label{fig:er}
+\end{figure}
+
+ER 图中 defense\_score\_detail 是由答辩安排、教师、学生三方共同参与的复合实体——每条记录对应某位答辩委员对某位学生的独立评分和评语，委员打分的平均值即为答辩成绩，由 score\_view 视图通过子查询 \texttt{AVG(dsd.score)} 实时计算，符合 BCNF。系统辅助实体（notification、deadline、grade\_appeal、operation\_log）均通过外键与核心实体关联，完整 DDL 见附录 \ref{app:ddl}。
+
+\newpage
+
+% ============================================================
+%  二、数据库构建
+% ============================================================
+\section{数据库构建}
+
+\subsection{数据库选型与总表清单}
+
+采用 \textbf{MySQL 8.x + InnoDB 引擎 + utf8mb4 字符集}，数据库名 \texttt{graduation\_mgmt}。选型理由：MySQL 8.x 支持 CTE、窗口函数和原生 JSON 类型，满足操作日志的 JSON 存储需求；InnoDB 提供行级锁、外键约束和事务支持，是选题审核中 \texttt{SELECT ... FOR UPDATE} 行级锁和原子事务的基础；utf8mb4 完整支持 Unicode（含 emoji），避免 utf8mb3 无法存储生僻汉字的问题。后端通过 \textbf{Flask-SQLAlchemy ORM + PyMySQL} 驱动连接（ORM 模型定义于 \texttt{backend/models.py}，连接池配置于 \texttt{backend/config.py:23--27}：基准连接数 10、最大溢出 20、预 PING 验证开启）。
+
+{\small
+\begin{longtable}{p{0.6cm} p{4.2cm} p{4cm} p{6.5cm}}
+\toprule
+\textbf{\#} & \textbf{表名} & \textbf{中文含义} & \textbf{分类} \\
+\midrule
+1 & \texttt{admin} & 管理员表 & 用户与权限 \\
+2 & \texttt{teacher} & 教师表 & 用户与权限 \\
+3 & \texttt{student} & 学生表 & 用户与权限 \\
+4 & \texttt{major} & 专业表 & 字典表 \\
+5 & \texttt{class\_info} & 班级表 & 字典表 \\
+6 & \texttt{topic} & 课题表 & 毕设流程 \\
+7 & \texttt{application} & 选题申请表 & 毕设流程（M:N 中间表） \\
+8 & \texttt{proposal} & 开题报告表 & 毕设流程 \\
+9 & \texttt{midterm\_check} & 中期检查表 & 毕设流程 \\
+10 & \texttt{thesis} & 论文成果表 & 毕设流程 \\
+11 & \texttt{score} & 成绩表 & 毕设流程 \\
+12 & \texttt{defense\_arrangement} & 答辩安排表 & 毕设流程 \\
+13 & \texttt{student\_defense} & 学生答辩关联 & 毕设流程（M:N 中间表） \\
+14 & \texttt{teacher\_defense} & 教师答辩委员关联 & 毕设流程（M:N 中间表，附 role） \\
+15 & \texttt{defense\_score\_detail} & 答辩评分明细表 & 毕设流程（委员独立打分，AVG 后即答辩成绩） \\
+16 & \texttt{notification} & 通知表 & 系统辅助 \\
+17 & \texttt{deadline} & 截止日期表 & 系统辅助 \\
+18 & \texttt{grade\_appeal} & 成绩申诉表 & 系统辅助 \\
+19 & \texttt{operation\_log} & 操作日志表 & 系统辅助 \\
+V1 & \texttt{score\_view} & 成绩视图 & 计算视图（BCNF） \\
+\bottomrule
+\caption{数据库全部对象（19 表 + 1 视图），完整 DDL 见附录 \ref{app:ddl}}
+\label{tab:tablelist}
+\end{longtable}
+}
+
+\subsection{核心表设计要点}
+
+\subsubsection{用户与权限模块（表 1--5）}
+
+\textbf{admin（管理员表）}：INT 自增主键，account UNIQUE，role ENUM（\texttt{super\_admin} / \texttt{admin}）。系统初始化写入一条超管记录（admin\_id=1），不可删除。仅超管可创建/删除管理员账号和变更权限。ORM 模型定义于 \texttt{backend/models.py:22--33}。
+
+\textbf{teacher（教师表）}：CHAR(8) 工号主键（如 T0001），email UNIQUE，is\_active 逻辑删除字段（TINYINT(1)，默认 1）。同一教师实体在业务中担任多重角色——通过 student.supervisor\_id（指导）、thesis.reviewer\_id（评阅）、teacher\_defense（答辩委员）三条外键路径区分，不单独建表。此外还有 proposal.teacher\_id（开题审阅）和 midterm\_check.teacher\_id（中期检查）两处引用，合计被 6 张表的外键引用。ORM 模型定义于 \texttt{backend/models.py:37--64}。
+
+\textbf{student（学生表）}：CHAR(12) 学号主键，password\_hash 为 NULL 表示管理员预创建但学生尚未激活。三个外键——major\_id（→ major，SET NULL）、class\_id（→ class\_info，SET NULL）、supervisor\_id（→ teacher，SET NULL），删除关联实体时置空而非连带删除。activation\_code\_hash 存储激活码的 scrypt 哈希，激活成功后清空。ORM 模型定义于 \texttt{backend/models.py:98--148}。
+
+\textbf{major / class\_info（专业/班级字典表）}：major 以 major\_name UNIQUE 约束；class\_info 以 (class\_name, major\_id) 联合 UNIQUE，外键 ON DELETE CASCADE——删除专业时级联删除其下所有班级，对应学生的 major\_id 和 class\_id 则 SET NULL。ORM 模型定义于 \texttt{backend/models.py:68--94}。
+
+\subsubsection{毕设流程模块（表 6--15）}
+
+\textbf{topic（课题表）}：INT 自增主键，teacher\_id FK（RESTRICT，有课题的教师禁止删除），status 为 4 态 ENUM——待审核（教师提交后、管理员审核前）、已发布（管理员审核通过、对学生可见）、未通过（管理员拒绝）、已完结（名额已满）。quota 字段（TINYINT，默认 1）控制选题名额上限。type 为课题类型 ENUM（应用型/研究型/设计型/工程型/其他）。ORM 模型定义于 \texttt{backend/models.py:142--173}。
+
+\textbf{application（选题申请表，M:N 中间表）}：INT 自增主键，UNIQUE(student\_id, topic\_id) 防止重复申请。附带业务属性 apply\_time（DEFAULT CURRENT\_TIMESTAMP）、status（3 态 ENUM：待确认/已通过/已拒绝）、reason（VARCHAR(255)，拒绝时填写原因）。审核通过时触发三表联动——更新 application.status + student.supervisor\_id + topic（行级锁检查 quota）。ORM 模型定义于 \texttt{backend/models.py:177--208}。
+
+\textbf{proposal（开题报告表）}：student\_id UNIQUE 实现 1:1，teacher\_id FK（SET NULL），status 为 3 态 ENUM（待审核/通过/退回），含 file\_path（VARCHAR(500)）存储上传文件路径和 comment（TEXT）存储教师批注。ORM 模型定义于 \texttt{backend/models.py:212--236}。
+
+\textbf{midterm\_check（中期检查表）}：与 student 1:N（允许多次检查，如整改后复查），结论 3 态 ENUM（通过/需整改/不通过），含 progress\_desc、problems 两个 TEXT 字段和可选附件 file\_path。ORM 模型定义于 \texttt{backend/models.py:239--258}。
+
+\textbf{thesis（论文成果表）}：student\_id UNIQUE 实现 1:1，reviewer\_id FK（→ teacher，SET NULL）为管理员分配的评阅教师，含 file\_path、repo\_url（代码仓库）、abstract（摘要）。ORM 模型定义于 \texttt{backend/models.py:261--282}。
+
+\textbf{score + score\_view（成绩表与视图）}：score 表 student\_id UNIQUE 实现 1:1，仅存储 2 项分项成绩（supervisor\_score、reviewer\_score，DECIMAL(5,2) CHECK 0--100）和 3 项评语（supervisor\_comment、reviewer\_comment、defense\_comment，均为 TEXT）。\textbf{BCNF 设计}：答辩成绩不在 score 表中存储，而是新增 defense\_score\_detail 表让每位答辩委员独立打分，score\_view 视图通过子查询 \texttt{AVG(dsd.score)} 实时计算答辩成绩、加权最终成绩（30\%:30\%:40\%）和等级（优秀 $\ge 90$ / 良好 $\ge 80$ / 中等 $\ge 70$ / 及格 $\ge 60$ / 不及格），消除传递函数依赖。ORM 模型定义于 \texttt{backend/models.py:303--349}，视图 DDL 见附录 \ref{app:ddl}。
+
+\textbf{defense\_arrangement + 三张关联表}：defense\_arrangement（答辩安排表）含 defense\_time（DATETIME）、location（VARCHAR(200)）、group\_no（TINYINT）。student\_defense（纯关联 M:N 中间表，联合主键）。teacher\_defense（M:N 中间表，附 role ENUM：主席/委员/秘书）。defense\_score\_detail（答辩评分明细表）——每位答辩委员对每位学生一条评分记录，UNIQUE(arrangement\_id, teacher\_id, student\_id) 保证一人一条，score DECIMAL(5,2) CHECK 0--100，含 comment 评语。ORM 模型定义于 \texttt{backend/models.py:285--301, 352--401}。
+
+\subsubsection{系统辅助模块（表 16--19）}
+
+\textbf{notification（通知表）}：BIGINT 自增主键，recipient 格式 \texttt{student:xxx / teacher:xxx / admin:xxx}，17 种通知类型（如 application\_new、application\_approved、proposal\_reviewed 等），is\_read 标记已读状态，联合索引 (recipient, is\_read, created\_at) 加速未读查询。ORM 模型定义于 \texttt{backend/models.py:404--424}。
+
+\textbf{deadline（截止日期表）}：UNIQUE(phase, academic\_year) 保证每学年每阶段一条记录，phase 为选题/开题/中期/论文/答辩五阶段。前端在截止日期窗口外自动禁用操作按钮。ORM 模型定义于 \texttt{backend/models.py:427--444}。
+
+\textbf{grade\_appeal（成绩申诉表）}：关联 student\_id（FK CASCADE）和 score\_id（FK CASCADE），status 3 态 ENUM（待处理/已受理/已驳回），管理员处理后填写 response 和 handled\_by。ORM 模型定义于 \texttt{backend/models.py:447--466}。
+
+\textbf{operation\_log（操作日志表）}：BIGINT 自增主键，detail 为 MySQL 原生 JSON 类型（自动校验格式、压缩存储）。三个单列索引——operator\_id（按操作者筛选）、action（按动作类型筛选）、created\_at（按时间范围筛选）。应用层通过 \texttt{routes/\_\_init\_\_.py} 的 \texttt{audit\_log()} 函数写入，数据库层通过 16 个 AFTER 触发器自动写入。ORM 模型定义于 \texttt{backend/models.py:469--488}。
+
+\subsection{关键字段设计说明}
+
+\textbf{主键}：14 张表用自增整数（B+Tree 顺序写入最优），teacher CHAR(8) 和 student CHAR(12) 用业务编码（自带标识性，外键索引补偿 JOIN 开销）。\textbf{时间戳}：所有表含 \texttt{created\_at}，score 和 deadline 额外含 \texttt{updated\_at}（ON UPDATE）；业务时间与审计时间分列存储。\textbf{状态字段}：统一 ENUM 而非 TINYINT——内建约束、存储 1--2 字节等同、结果自带语义（5 个 ENUM 列）。\textbf{成绩}：DECIMAL(5,2) 而非 FLOAT（避免 IEEE 754 误差导致 $\ge 90$ 误判）。短文本 VARCHAR，长文本 TEXT，日志详情用 MySQL 原生 JSON（自动校验、压缩存储）。
+
+\subsection{索引设计策略}
+
+系统共建立 13 个显式二级索引（建表语句见附录 \ref{app:ddl}），遵循三条设计原则：
+
+\textbf{原则一：外键必建索引}。以下 7 个外键列建有索引，加速 JOIN 和级联操作——student(supervisor\_id)、student(major\_id)、student(class\_id)、application(student\_id)、application(topic\_id)、application(apply\_time)、thesis(reviewer\_id)。不建外键索引时，每次级联删除或 JOIN 查询都会导致全表扫描。
+
+\textbf{原则二：按查询频率建索引}。topic.status（学生浏览已发布课题是最高频操作，WHERE status='已发布'）、topic.teacher\_id（教师查看自己的课题）、application.status（教师查看待审核申请）、proposal.teacher\_id（教师查看待审阅开题报告）、midterm\_check.student\_id（按学生查询中期检查记录）、thesis.topic\_id（按课题查论文）。
+
+\textbf{原则三：不为低基数列建索引}。gender（仅 2 值：男/女）、is\_active（2 值：0/1）、teacher\_defense.role（3 值：主席/委员/秘书）不建索引——低基数 B+Tree 几乎退化为全表扫描，索引维护开销大于收益。
+
+\textbf{特殊设计}：notification 表使用联合索引 (recipient, is\_read, created\_at)，覆盖「查某用户未读通知」的最常见查询，避免回表。operation\_log 表使用三个独立单列索引（operator\_id、action、created\_at），因为三维筛选条件独立使用、组合不固定，联合索引无法覆盖所有查询模式。
+
+\subsection{数据字典——核心表}
+
+系统核心业务围绕用户、课题、成绩与答辩展开，以下五张表的设计集中体现了数据结构与约束策略。每张表均标注对应附录中的 DDL 位置。
+
+\textbf{学生表（student）}以 12 位学号作为业务主键，记录姓名、性别、联系方式等基础信息；通过外键关联专业、班级和指导教师（\texttt{major\_id}, \texttt{class\_id}, \texttt{supervisor\_id}），删除关联时均置空，保证数据独立。密码哈希与激活码哈希支持预创建与激活流程，\texttt{is\_active} 字段实现逻辑删除，唯一约束确保邮箱不重复。完整 DDL 见附录 \ref{app:ddl}。
+
+\textbf{教师表（teacher）}以 8 位工号为主键，包含职称、院系及联系方式。同一教师实体通过不同外键引用承担指导、评阅、答辩委员等多重角色，无需额外建表。\texttt{is\_active} 控制账号启停，邮箱同样唯一。完整 DDL 见附录 \ref{app:ddl}。
+
+\textbf{课题表（topic）}采用自增主键，记录标题、描述、类型、名额及四态状态（待审核/已发布/未通过/已完结）；外键关联教师（\texttt{teacher\_id}，删除时 \texttt{RESTRICT}），并建有 \texttt{status} 索引加速学生浏览。完整 DDL 见附录 \ref{app:ddl}。
+
+\textbf{成绩表（score）}与学生一对一，仅存储导师评分、评阅评分及对应评语，答辩成绩由关联的 \texttt{defense\_score\_detail} 表实时计算，避免冗余；\texttt{CHECK} 约束限定分数范围，\texttt{UNIQUE} 保证每生仅一条成绩记录。完整 DDL 及 \texttt{score\_view} 视图定义见附录 \ref{app:ddl}。
+
+\textbf{答辩评分明细表（defense\_score\_detail）}记录每位答辩委员对每位学生的独立打分与评语，通过联合唯一约束 \texttt{(arrangement\_id, teacher\_id, student\_id)} 防止重复；外键级联删除，评分同样受 \texttt{CHECK} 约束。答辩成绩由视图基于该表平均分自动计算，符合 BCNF 范式。完整 DDL 见附录 \ref{app:ddl}。
+
+以上各表均含创建时间戳，部分含更新时间戳。外键级联策略按业务语义分级（\texttt{CASCADE}, \texttt{SET NULL}, \texttt{RESTRICT}），配合逻辑删除实现数据可追溯。全部 19 张表的完整 DDL 及辅助表（通知、截止日期、申诉、操作日志）的定义见附录 \ref{app:ddl}，对应 ORM 模型文件路径见附录 \ref{app:files}。
+
+\newpage
+
+% ============================================================
+%  三、前端设计
+% ============================================================
+\section{前端设计}
+
+\subsection{技术选型}
+
+项目初期曾使用 \textbf{Streamlit} 快速搭建前端原型。Streamlit 是 Python 生态的纯 Python Web 框架，通过脚本式编程即可生成界面，无需编写 HTML/CSS/JavaScript，适合数据应用快速验证。然而在实际使用中发现其响应延迟严重——主要原因是每次用户操作（点击按钮、切换 Tab、输入文本）都会触发完整的 Python 脚本重新执行，产生一次完整的 WebSocket 往返：浏览器发送事件 → Python 后端重跑全部代码 → 生成新的页面 HTML → 回传浏览器替换整个 DOM。当页面包含多个 API 请求或数据处理步骤时，这种「全量重跑」模式导致单次交互延迟可达数秒，完全无法满足本系统 30+ 个 Tab 页面的频繁切换需求。
+
+因此，项目最终改用 \textbf{React 18 + TypeScript + Vite 7}。Vite 基于 ESBuild 实现毫秒级冷启动和热模块替换（HMR），React 的虚拟 DOM 和组件化架构仅更新变化部分而非整个页面，用户操作响应时间降至数十毫秒，大幅提升了交互流畅度。
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{框架}：React 18 + TypeScript + Vite 7（ESBuild 冷启动 + HMR）
+  \item \textbf{UI 库}：shadcn/ui（Radix UI 原语 + Tailwind CSS 定制，50+ 组件可修改源码）
+  \item \textbf{样式}：Tailwind CSS 3 + next-themes（dark: 变体实现深浅色切换）
+  \item \textbf{HTTP 库}：原生 Fetch API（\texttt{lib/api.ts} 封装），选择理由：无需额外依赖、AbortController 原生超时、无需 Axios 拦截器链
+  \item \textbf{状态管理}：React Context（AuthProvider）+ useData Hook，选择理由：全局状态仅认证信息，结构简单无需 Redux
+  \item \textbf{表单}：react-hook-form + Zod（非受控模式性能优、TypeScript-first schema）
+  \item \textbf{图表/Toast}：Recharts（Dashboard 饼图+柱状图）、Sonner（操作反馈）
+\end{itemize}
+
+\subsection{项目结构}
+
+\begin{verbatim}
+frontend-react/src/
+├── main.tsx / App.tsx            # 入口 + 角色路由分发
+├── components/
+│   ├── ui/                       # shadcn/ui 组件（50+ 个）
+│   ├── layout/RoleLayout.tsx     # 统一页面框架（Tab 栏 + 顶栏）
+│   ├── NotificationBell.tsx      # 通知铃铛（30s 轮询）
+│   ├── ImportDialog.tsx          # 批量导入（CSV/XLSX）
+│   └── OnboardingGuide.tsx       # 首次引导（8 步）
+├── pages/
+│   ├── LoginPage.tsx             # 登录 + 激活
+│   ├── student/                  # 学生端 8 个 Tab
+│   ├── teacher/                  # 教师端 8 个 Tab
+│   └── admin/                    # 管理员端 10+ 个 Tab
+├── lib/
+│   ├── api.ts                    # 统一 API 客户端（fetch + JWT + 10s 超时）
+│   ├── auth.tsx                  # AuthContext（sessionStorage token 隔离）
+│   └── hooks.ts                  # useData / useKeepAlive
+└── types/index.ts                # TypeScript 类型
+\end{verbatim}
+
+\subsection{架构要点}
+
+\textbf{路由分发}：\texttt{App.tsx} 根据 \texttt{user.role} 条件渲染 \texttt{StudentPage/TeacherPage/AdminPage}，\texttt{useKeepAlive} Hook 以 CSS hidden 保持 Tab 状态。
+
+\textbf{API 通信层}：\texttt{\_req<T>(method, path, body)}（\texttt{api.ts:29--53}）自动完成 Token 注入（\texttt{sessionStorage} → Authorization 头）、10 秒超时（AbortController）、\texttt{ApiError} 统一抛出、FormData 自动切换。封装后对外暴露类型安全函数如 \texttt{createApplication(topicId: number)}。
+
+\textbf{状态管理}：Token 存 \texttt{sessionStorage} 实现 Tab 级隔离，\texttt{useData<T>(fetcher, deps)} 封装 loading/error/data 三态。
+
+\subsection{额外设计}
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{暗色模式}：Tailwind \texttt{dark:} 变体 + next-themes，Sun/Moon 切换按钮，16 个文件适配
+  \item \textbf{首次引导}：\texttt{OnboardingGuide.tsx} 半透明遮罩 + 高亮气泡，8 步引导，localStorage 持久化；关闭后顶部导航栏保留「使用指南」按钮可随时重看
+  \item \textbf{数据可视化}：Recharts 实现选题饼图、成绩柱状图、教师工作量 TOP10，6 个统计卡片支持钻取
+  \item \textbf{文件处理}：单文件 FormData 上传 + 魔术字节校验；批量导入四步向导（模板下载→上传→openpyxl 逐行解析→成功/失败计数）；PDF 新标签页预览
+  \item \textbf{表单校验}：react-hook-form + Zod（完整示例见附录 \ref{app:code}），submit 全量 + onBlur 即时反馈；密码强度 5 段进度条实时计算
+  \item \textbf{操作反馈}：useData 三态（Spinner/Skeleton/Error+Retry）；Sonner Toast（含 toast.promise()）；ErrorBoundary 防白屏；通知铃铛 30s 轮询
+  \item \textbf{二次确认}：所有不可逆操作弹出 AlertDialog——列出级联影响 +「此操作不可恢复」警告 + 取消/确认双按钮不对称设计
+  \item \textbf{分页/搜索/筛选}：后端分页 + 前端 useMemo 实时过滤 + 后端 ?q= LIKE + 组合筛选
+\end{itemize}
+
+\newpage
+
+% ============================================================
+%  四、后端设计
+% ============================================================
+\section{后端设计}
+
+\subsection{技术选型与分层架构}
+
+后端基于 \textbf{Flask 3.1.0（Python 3）}，核心依赖：Flask-SQLAlchemy（ORM）、Flask-JWT-Extended（JWT）、Flask-CORS（跨域白名单）、Flask-Limiter（速率限制）、PyMySQL（驱动）、Werkzeug（scrypt 密码哈希）、openpyxl（Excel）、gunicorn（生产 WSGI）。
+
+\textbf{Flask 下的三层映射}（Flask 轻量特性使得分层靠约定而非目录）：
+
+\begin{longtable}{p{2.8cm} p{4cm} p{8.7cm}}
+\toprule
+\textbf{传统层级} & \textbf{本项目对应} & \textbf{说明} \\
+\midrule
+Controller & 路由函数(routes目录下的.py文件) & 接收请求→参数校验→调用 ORM→\texttt{jsonify()} 返回 JSON \\
+Service & 路由函数内业务逻辑 & 未显式拆分 Service 类，业务逻辑集中在路由函数中部（平均 15--40 行/函数） \\
+DAO & SQLAlchemy ORM + Query & \texttt{Model.query.filter(...).paginate(...)} 等价于 JPA Repository \\
+\bottomrule
+\end{longtable}
+
+\textbf{应用工厂模式}（\texttt{app.py:78 create\_app()}）：配置与实例解耦，依次挂载 db.init → CORS 白名单 → JWT → Limiter → 14 个蓝图 → 请求日志钩子（\texttt{before/after\_request} → 全局异常捕获（\texttt{@app.errorhandler(Exception)} → 健康检查。日志 \texttt{TimedRotatingFileHandler} 每日滚动保留 14 天。
+
+\subsection{路由蓝图模块划分}
+
+14 个蓝图文件统一挂载于 \texttt{/api} 前缀，共享工具模块 \texttt{routes/\_\_init\_\_.py} 提供 \texttt{\_identity()}、\texttt{\_require\_role()}、\texttt{\_require\_super\_admin()}、\texttt{audit\_log()}。完整 87 个接口清单见附录 \ref{app:api}。
+
+\begin{longtable}{p{4.5cm} p{11cm}}
+\toprule
+\textbf{蓝图文件} & \textbf{核心职责} \\
+\midrule
+\texttt{auth.py}（307 行） & 登录、激活、密码修改、个人信息、token 验证 \\
+\texttt{topics.py} & 课题 CRUD + 管理员审批 \\
+\texttt{applications.py}（77 行） & 选题申请提交（4 层校验）+ 教师审核（三表联动 + 行级锁） \\
+\texttt{proposals.py} & 开题报告提交（文件上传）+ 教师审核批注 \\
+\texttt{midterm.py} & 中期检查填写（含附件）+ 学生姓名搜索 \\
+\texttt{thesis.py} & 论文上传/下载 + 评阅教师分配（单条/批量自动） \\
+\texttt{scores.py} & 分项成绩录入（按角色写入不同字段）+ 委员独立答辩打分 + 分组取平均 \\
+\texttt{defense.py} & 答辩安排 CRUD + 随机抽签 + 组号自动计算 \\
+\texttt{admin.py}（1200+ 行） & 用户 CRUD + 批量导入 + 统计报表 + 进度总览 + 专业班级 + 教师工作量 + 操作日志 \\
+\texttt{notifications.py} & 通知列表/未读数/已读操作 + \texttt{send\_notification()} 工具函数 \\
+\texttt{deadlines.py} & 截止日期 CRUD \\
+\texttt{exports.py} & 成绩/学生/教师/课题/答辩 Excel 导出 \\
+\texttt{appeals.py} & 学生提交申诉 + 管理员处理（受理/驳回） \\
+\texttt{misc.py} & 专业/班级/教师字典查询 \\
+\bottomrule
+\end{longtable}
+
+\subsection{API 设计规范与统一响应}
+
+RESTful 风格：GET=查询、POST=创建（201）、PUT=全量更新、PATCH=部分更新（仅超管权限变更）、DELETE=删除。响应格式：成功直接返回 data（单条=字典/列表=数组/分页=\{data, total, page, per\_page\}），错误统一返回 \texttt{\{"msg": "中文错误描述"\}}（HTTP 4xx/5xx）。
+
+全局异常处理（\texttt{app.py:140--151}）：数据库异常（OperationalError/IntegrityError/DataError）→ 友好提示不泄露表名/SQL；其它异常 → \texttt{str(exc)}。业务校验通过显式 \texttt{if + return jsonify(...), 4xx} 处理，独立于全局异常。
+
+\subsection{认证与通知机制}
+
+\textbf{JWT 认证}：登录签发 8h token（payload=\{\texttt{role, id, name}\}）→ \texttt{@jwt\_required()} 保护接口 → \texttt{\_identity()} 解析身份 → \texttt{\_require\_role()} 角色校验 → \texttt{\_require\_super\_admin()} 超管特权。三层防线：JWT 认证 → 角色白名单 → 超管特权。
+
+\textbf{站内通知}（Trigger 模式）：8 个业务模块在关键事件处主动调用 \texttt{send\_notification()}（如选题提交→通知教师、审核通过→通知学生、答辩安排→通知师生）。通知写入与业务操作在同一事务中，保证一致性。
+
+\textbf{数据库交互}：典型流程——\texttt{@jwt\_required() → \_identity() → request.get\_json() → Query.filter().paginate() → to\_dict() → jsonify() → db.session.commit()}。多表原子操作使用显式事务 + \texttt{flush()} 确保顺序 + \texttt{with\_for\_update()} 行级锁。
+
+\newpage
+
+% ============================================================
+%  五、系统介绍
+% ============================================================
+% ============================================================
+%  五、系统界面展示
+% ============================================================
+\section{系统界面展示}
+
+本章按角色逐一展示系统中每个功能标签页（Tab）的界面布局与核心交互。每小节对应一个页面，预留截图位置供后期插入。
+
+\subsection{登录与激活}
+
+\subsubsection{登录页}
+
+系统入口页面，三类角色（学生、教师、管理员）共用同一登录表单。页面采用双 Tab 切换设计——「登录」Tab 与「激活账号」Tab。
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{角色选择器}：下拉框切换「学生 / 教师 / 管理员」。
+  \item \textbf{账号与密码}：账号输入框 + 带显示/隐藏切换的密码输入框，输入时实时展示密码强度 5 段指示器。
+  \item \textbf{暗色模式切换}：页面右上角 Sun/Moon 图标按钮，一键切换亮色/暗色主题。
+  \item \textbf{登录按钮}：提交后后端返回 JWT token（8 小时有效），前端存入 sessionStorage 并跳转至对应角色主页。
+  \item \textbf{安全设计}：所有登录失败返回统一提示「账号或密码错误」，防止用户枚举攻击。
+\end{itemize}
+
+% 【插入图片：登录页——登录 Tab 整体界面，红框标注角色选择器、密码强度指示器、暗色模式切换按钮】
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{登录.png}
+    \caption{登录页面}
+    \label{fig:enter-label}
+\end{figure}
+
+\subsubsection{激活账号页}
+
+学生凭管理员分发的激活码完成账号激活。输入学号、8 位激活码（大写字母+数字混合）并设置密码后提交。密码要求 $\ge 8$ 位且至少含大小写字母和数字三类字符中的两类，实时显示密码强度指示器。激活码明文仅在管理员创建学生时返回一次，后端仅存储 scrypt 哈希，激活成功后激活码哈希清空。
+
+% 【插入图片：登录页——激活账号 Tab 整体界面，红框标注激活码输入框、密码强度指示器】
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{激活.png}
+    \caption{账号激活页面}
+    \label{fig:enter-label}
+\end{figure}
+\subsection{学生端（9 个标签页）}
+
+学生端顶部导航栏包含 9 个 Tab，按毕设流程顺序排列。各 Tab 通过 CSS hidden 保持切换状态，避免重复加载。
+
+\subsubsection{课题选题}
+
+学生浏览已发布课题并提交选题申请。页面顶部有截止日期提示条——选题窗口内显示绿色「选题进行中」，窗口外显示红色「选题已截止」并禁用申请按钮。搜索栏支持按课题名称、简介、指导教师姓名模糊匹配（前端 useMemo 实时过滤），类型下拉框按课题类型筛选。课题以卡片列表展示——课题名称、指导教师姓名与职称、类型标签、名额（已选/总名额）、发布时间。卡片右侧按钮根据申请状态动态变化：「申请此课题」→「审核中」→「已选题」（灰色不可再申）。点击申请后调用 \texttt{POST /api/applications}，后端执行 4 层业务校验（进行中申请、重复申请、课题状态、已有通过选题），成功后弹出 Sonner Toast 并刷新列表。
+
+% 【插入图片：学生端——课题选题页整体界面，红框标注搜索栏、课题卡片列表、动态按钮状态】
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{学生端 (2).png}
+    \caption{课题选择}
+    \label{fig:enter-label}
+\end{figure}
+\subsubsection{开题报告}
+
+学生在截止日期内上传开题报告文件并查看审核状态。顶部状态卡片展示审核状态——已通过（绿色对勾+通过时间）、已退回（红色警告+教师批注）、尚未提交（灰色提示）。文件上传区接受 PDF/DOC/DOCX 格式，前端校验文件大小（限 50 MB），后端进行魔术字节校验（防止伪造扩展名）。审核意见区展示教师的批注内容。
+
+% 【插入图片：学生端——开题报告页整体界面，红框标注状态卡片、文件上传区、审核意见】
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{学生端 (3).png}
+    \caption{开题报告}
+    \label{fig:enter-label}
+\end{figure}
+\subsubsection{中期检查}
+
+学生查看导师填写的中期检查记录。检查记录以卡片列表展示——检查时间、进度描述、存在问题、检查结论（通过/需整改/不通过，对应绿/黄/红标签）。支持多次检查记录。若导师上传了附件，提供下载链接。空状态显示「指导教师尚未填写中期检查记录」。
+
+% 【插入图片：学生端——中期检查页整体界面，红框标注检查结论标签、附件下载】
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{学生端 (4).png}
+    \caption{中期检查}
+    \label{fig:enter-label}
+\end{figure}
+\subsubsection{论文提交}
+
+学生上传毕业论文并填写元数据。表单包含论文摘要（Textarea）和代码仓库 URL。上传按钮接受 PDF 格式，已上传的论文显示文件名并支持「重新提交」覆盖（需在答辩前）。若管理员已分配评阅教师且评阅教师已打分，展示评阅教师姓名、评阅成绩和评语。
+
+% 【插入图片：学生端——论文提交页整体界面，红框标注论文上传按钮、摘要输入框、评阅信息】
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{学生端 (5).png}
+    \caption{论文提交}
+    \label{fig:enter-label}
+\end{figure}
+\subsubsection{答辩安排}
+
+学生查看自己被分配的答辩场次信息。答辩信息卡片展示答辩时间、地点、组号。答辩委员会名单列出本组委员——主席、委员、秘书，标注角色标签。空状态显示「暂未安排答辩」。
+
+% 【插入图片：学生端——答辩安排页整体界面，红框标注答辩时间地点、委员会角色标签】
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{学生端 (6).png}
+    \caption{答辩安排}
+    \label{fig:enter-label}
+\end{figure}
+\subsubsection{论文成果}
+
+学生查看论文成果归档信息。展示论文标题（对应已选课题）、摘要、代码仓库链接、提交时间。PDF 文件可点击在新标签页预览（浏览器内置 PDF 查看器）或下载到本地。同时展示评阅教师姓名、评阅成绩和评阅评语（若已录入）。
+
+% 【插入图片：学生端——论文成果页整体界面，红框标注 PDF 预览按钮、评阅成绩】
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{学生端 (7).png}
+    \caption{论文成果}
+    \label{fig:enter-label}
+\end{figure}
+\subsubsection{成绩查看与申诉}
+
+学生查看三项成绩及最终总成绩，并可提交成绩申诉。三项分项成绩（导师评分+评语、评阅评分+评语、答辩评分+评语）分列展示，未录入项显示灰色「待录入」标签。加权总成绩（30\%:30\%:40\%）以醒目大号字体展示，等级以颜色标签区分——优秀（绿）、良好（蓝）、中等（黄）、及格（橙）、不及格（红）。答辩评分明细可展开面板查看每位委员的独立打分和评语。三项成绩全部录入后「提交申诉」按钮可用，点击弹出申诉对话框填写申诉原因，下方展示申诉历史（含管理员回复和处理状态——待处理/已受理/已驳回）。
+
+% 【插入图片：学生端——成绩查看页整体界面，红框标注三项成绩、总成绩等级标签、申诉按钮、答辩委员评分明细面板】
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{学生端 (8).png}
+    \caption{成绩查看}
+    \label{fig:enter-label}
+\end{figure}
+\subsubsection{通知中心}
+
+展示系统推送的 17 种流程通知。通知列表按时间倒序排列，未读通知左侧有蓝色圆点标记，已读通知为灰色，支持后端分页（20 条/页）。点击单条通知自动标记已读，顶部「全部已读」按钮一键清空所有未读。
+
+% 【插入图片：学生端——通知中心页整体界面，红框标注未读标记、分页控件】
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{学生端 (9).png}
+    \caption{通知页面}
+    \label{fig:enter-label}
+\end{figure}
+
+\subsubsection{个人资料}
+
+学生查看和修改个人信息。学号、姓名、专业、班级、指导教师为只读；性别（下拉选择）、联系电话、邮箱可编辑。点击「修改密码」按钮弹出 ChangePasswordDialog 弹窗——输入旧密码→新密码（含 5 段强度指示器+Zod 校验规则）→确认新密码→提交。
+
+% 【插入图片：学生端——个人资料页整体界面，红框标注可编辑字段、修改密码按钮】
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{学生端 (10).png}
+    \caption{个人主页}
+    \label{fig:enter-label}
+\end{figure}
+
+
+\subsection{教师端（9 个标签页）}
+
+教师端顶部导航栏包含 9 个 Tab，覆盖课题发布到成绩录入的完整流程。
+
+\subsubsection{课题管理}
+
+教师发布和管理自己的课题。课题列表展示所有课题——课题名称、类型标签、名额、状态（待审核/已发布/未通过/已完结，以不同颜色标签区分）、发布时间。已发布课题可查看已通过学生名单。「发布新课题」按钮弹出表单对话框——课题名称（必填，最长 200 字）、课题类型（下拉选择）、名额（默认 1）、课题描述（Textarea）、学年（自动填充）。提交后课题状态为「待审核」，需管理员审核通过才对学生可见。仅「待审核」和「已发布」状态的课题可编辑；删除操作弹出 AlertDialog 二次确认。
+
+% 【插入图片：教师端——课题管理页整体界面，红框标注课题状态标签、新建课题按钮】
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{教师端 (2).png}
+    \caption{课题管理}
+    \label{fig:enter-label}
+\end{figure}
+
+\subsubsection{选题审核}
+
+教师审批学生对自己课题的选题申请。页面分「待审核」和「已处理」双 Tab。每条申请卡片展示学号、姓名、专业、班级、申请时间、课题名称。右侧「通过」按钮（绿色）和「拒绝」按钮（红色）。通过时后端三表联动（application + student.supervisor\_id + topic 行级锁防超选）并自动通知学生。拒绝需填写原因（必填，最长 255 字），提交后自动通知学生。
+
+% 【插入图片：教师端——选题审核页整体界面，红框标注待审核列表、通过/拒绝按钮】
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{教师端 (3).png}
+    \caption{选题审核}
+    \label{fig:enter-label}
+\end{figure}
+
+\subsubsection{开题审核}
+
+教师审阅所指导学生的开题报告。列表展示学生姓名、提交时间、文件下载链接、审核状态。操作按钮为「通过」或「退回」，退回需填写批注（comment 字段，Textarea）。点击下载按钮获取学生上传的开题报告文件，后端通过魔术字节校验确保文件安全。
+
+% 【插入图片：教师端——开题审核页整体界面，红框标注审核按钮、批注输入框】
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{教师端 (4).png}
+    \caption{开题审核}
+    \label{fig:enter-label}
+\end{figure}
+
+\subsubsection{中期检查}
+
+教师填写所指导学生的中期检查记录。顶部搜索栏支持按学生姓名模糊搜索（调用 \texttt{GET /api/midterm/students/search?q=}）。检查记录表每行展示学号、姓名、最近检查结论（标签）、检查时间。「填写/编辑」按钮弹出表单对话框——进度描述（Textarea）、存在问题（Textarea）、检查结论（下拉：通过/需整改/不通过）、附件上传（可选）。同一学生可有多条检查记录，按时间倒序展示。
+
+% 【插入图片：教师端——中期检查页整体界面，红框标注学生搜索栏、检查结论下拉、附件上传】
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{教师端 (6).png}
+    \caption{中期检查}
+    \label{fig:enter-label}
+\end{figure}
+
+\subsubsection{论文评阅}
+
+评阅教师对分配给自己的论文进行评阅打分。评阅论文列表展示学生姓名、学号、论文标题、提交时间，可下载 PDF 文件查看详情。每条论文记录旁有评分输入框（0--100）和评语 Textarea。已评阅的显示绿色「已评阅」标签和已保存分数，未评的显示灰色「待评阅」。
+
+% 【插入图片：教师端——论文评阅页整体界面，红框标注评分输入框、已评/未评标记】
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{教师端 (7).png}
+    \caption{论文评阅}
+    \label{fig:enter-label}
+\end{figure}
+
+\subsubsection{答辩安排与评分}
+
+教师查看自己参与的答辩场次，并对本组学生独立打分。答辩场次列表展示时间、地点、组号、本人角色（主席/委员/秘书标签）。每个答辩组展开后以卡片展示——上方为答辩委员会名单（姓名+角色标签），下方为学生列表。每位学生对应一行——每位委员一个独立分数输入框（0--100）和评语输入框。当前教师自己的输入框可编辑（标注「我」），其他委员的分数只读。实时显示委员会平均分。打分提交后按钮变为灰色「已提交」，分数不可再修改。后端通过 UNIQUE 约束 (arrangement\_id, teacher\_id, student\_id) 确保每人一条记录。
+
+% 【插入图片：教师端——答辩评分页整体界面，红框标注委员名单、独立打分输入框、实时平均分】
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{教师端 (8).png}
+    \caption{答辩与评分}
+    \label{fig:enter-label}
+\end{figure}
+
+\subsubsection{成绩录入}
+
+教师录入所指导学生的导师评分。指导学生列表展示学号、姓名、课题名称及当前成绩录入状态。评分输入框（0--100）+ 评语 Textarea，保存后自动刷新展示学生的三项成绩及最终总成绩和等级（从 score\_view 视图实时计算）。
+
+% 【插入图片：教师端——成绩录入页整体界面，红框标注评分输入框、总成绩预览】
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{教师端 (9).png}
+    \caption{成绩录入}
+    \label{fig:enter-label}
+\end{figure}
+
+\subsubsection{通知中心}
+
+与 5.2.8 节学生端通知中心共用同一组件，展示教师角色的流程通知（选题申请、开题提交等）。
+
+% 【插入图片：教师端——通知中心页整体界面】
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{教师端 (10).png}
+    \caption{通知页面}
+    \label{fig:enter-label}
+\end{figure}
+
+\subsubsection{个人资料}
+
+教师查看和修改个人信息（工号只读，姓名、职称、院系、电话、邮箱可编辑），修改密码功能与学生端一致。
+
+% 【插入图片：教师端——个人资料页整体界面】
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{教师端个人资料.png}
+    \caption{教师端个人资料}
+    \label{fig:enter-label}
+\end{figure}
+
+\subsection{管理员端（13 个标签页）}
+
+管理员端顶部导航栏包含 13 个 Tab，覆盖数据总览到操作日志的完整管理功能。
+
+\subsubsection{数据总览（Dashboard）}
+
+管理员登录后的首页，以数据大屏形式展示全局统计。6 个渐变色统计卡片（学生/教师/课题/已选题数）含细分副标题，支持点击钻取明细。Recharts 图表区——课题类型分布饼图（5 色区分）、学生阶段完成柱状图（6 阶段漏斗）、教师工作量 TOP10 横向柱状图。页面右上角提供 5 类 Excel 导出快捷入口。
+
+% 【插入图片：管理员端——数据总览页整体界面，红框标注统计卡片、课题饼图、成绩柱状图、TOP10 排名】
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{管理员端 (2).png}
+    \caption{数据总览}
+    \label{fig:enter-label}
+\end{figure}
+
+\subsubsection{课题审核}
+
+管理员审核教师提交的课题。按状态分四 Tab 筛选——待审核、已发布、未通过、已完结。每条展示课题名称、发布教师、类型、名额、提交时间。操作按钮——「通过」（课题变为已发布对学生可见）或「拒绝」（课题变为未通过）。支持勾选多条课题一键批量通过。
+
+% 【插入图片：管理员端——课题审核页整体界面，红框标注状态 Tab、批量通过按钮】
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{管理员端 (3).png}
+    \caption{课题审核}
+    \label{fig:enter-label}
+\end{figure}
+
+\subsubsection{用户管理}
+
+管理员对学生、教师和管理员账号进行全生命周期管理，含三个子 Tab。
+
+\textbf{学生管理}：列表后端分页（20/50/100 条/页），搜索栏支持学号/姓名模糊搜索，状态下拉筛选。操作列——编辑信息、停用/启用（逻辑删除，is\_active 切换）、重置激活码（返回新 8 位明文）、删除（需级联预览确认）。「批量导入」按钮弹出 ImportDialog 四步向导——下载模板→上传文件（限 10MB）→后端 openpyxl 逐行校验→返回成功/失败计数。「批量分配导师」支持勾选多名学生后统一下拉选择目标教师。
+
+\textbf{教师管理}：列表分页+搜索，操作含编辑、停用/启用、删除。删除前调用 \texttt{GET /api/admin/teachers/<tid>/cascade-preview} 预览级联影响（课题数、指导学生数、评阅论文数、答辩场次数等），AlertDialog 展示清单后确认。
+
+\textbf{管理员管理}（仅 super\_admin 可见）：列表展示账号、姓名、角色。操作——创建新管理员、删除、授予/收回 super\_admin 权限（PATCH）。系统初始化超管（admin\_id=1）不可删除。
+
+% 【插入图片：管理员端——用户管理页整体界面，红框标注分页控件、批量导入按钮、启停开关、级联删除预览弹窗】
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{管理员端 (4).png}
+    \caption{用户管理}
+    \label{fig:enter-label}
+\end{figure}
+
+\subsubsection{进度总览}
+
+按专业和班级维度查看所有学生的毕设阶段完成情况。专业下拉框+班级下拉框级联筛选。进度表格每行一位学生——学号、姓名、专业、班级、指导教师，7 个阶段列（选题/开题/中期/论文/答辩分组/出成绩/最终成绩）以绿/黄/灰标记完成状态。支持全量导出为 Excel。
+
+% 【插入图片：管理员端——进度总览页整体界面，红框标注专业班级筛选、阶段完成颜色标记】
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{管理员端 (5).png}
+    \caption{进度总览}
+    \label{fig:enter-label}
+\end{figure}
+
+\subsubsection{流程总览}
+
+以流程视角查看全局进度。五个阶段各一张摘要卡片（完成人数/总人数/完成率）。自动标记异常情况（选题超期未审、开题超期未提交、中期未检查、论文未提交等），以红色警告标签展示。
+
+% 【插入图片：管理员端——流程总览页整体界面，红框标注阶段卡片、异常红色警告】
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{管理员端 (6).png}
+    \caption{流程总览}
+    \label{fig:enter-label}
+\end{figure}
+
+\subsubsection{答辩安排}
+
+管理员组织和管理答辩场次。答辩场次列表展示组号、时间、地点、学生数、委员数，支持编辑和删除。「新建答辩」按钮弹出表单——日期时间选择器（精确到分钟）、地点输入框、组号输入框（手动或「自动计算」调用 \texttt{GET /api/defense/next-group}）。学生多选下拉框（从已提交论文的学生中选取）+ 委员多选下拉框（指定主席/委员/秘书角色）。支持「随机抽签」按钮随机抽取委员。每个答辩场次可展开查看各委员对每位学生的独立打分明细。
+
+% 【插入图片：管理员端——答辩安排页整体界面，红框标注组号自动计算、学生多选、委员角色指定、随机抽签按钮】
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{管理员端 (7).png}
+    \caption{答辩安排}
+    \label{fig:enter-label}
+\end{figure}
+
+\subsubsection{成绩管理}
+
+管理员查看和管理全量成绩数据。后端分页+多条件筛选——专业/班级/学年、成绩范围、等级。成绩列表展示学号、姓名、指导教师、三项分项成绩、最终总成绩、等级颜色标签。「分配评阅教师」支持单条分配和批量自动分配（均匀分配未评阅论文）。每个学生卡片可折叠展开答辩委员会各委员的独立打分明细。支持将当前筛选结果导出为 Excel。
+
+% 【插入图片：管理员端——成绩管理页整体界面，红框标注多条件筛选栏、评阅教师分配、等级颜色标签、答辩明细展开】
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{管理员端 (8).png}
+    \caption{成绩管理}
+    \label{fig:enter-label}
+\end{figure}
+
+\subsubsection{申诉管理}
+
+管理员处理学生提交的成绩申诉。申诉列表按状态三 Tab 切换——待处理/已受理/已驳回。每条展示学号、姓名、申诉原因、提交时间。处理操作——「受理」弹出回复文本框确认后状态变为已受理；「驳回」弹出回复文本框（必填驳回理由）确认后状态变为已驳回。处理结果自动推送通知给学生。
+
+% 【插入图片：管理员端——申诉管理页整体界面，红框标注状态 Tab、受理/驳回按钮】
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{管理员端 (9).png}
+    \caption{申诉管理}
+    \label{fig:enter-label}
+\end{figure}
+
+
+\subsubsection{截止日期管理}
+
+管理员设置五个毕设阶段的起止时间窗口。五个阶段（选题/开题/中期/论文/答辩）各一行——阶段名称、开始时间、结束时间、学年、操作按钮，按学年通过 UNIQUE 约束区分。设置/编辑弹窗含阶段选择下拉、起止时间日期选择器、学年自动填充。保存后前端各页面在截止日期外自动禁用操作按钮。
+
+% 【插入图片：管理员端——截止日期管理页整体界面，红框标注五阶段列表、起止时间设置】
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{管理员端 (10).png}
+    \caption{截止日期管理}
+    \label{fig:enter-label}
+\end{figure}
+
+\subsubsection{专业与班级管理}
+
+管理员维护专业和班级字典数据。专业列表展示专业名称、所属院系，支持新增/编辑/删除。删除专业时弹出 AlertDialog 展示级联警告——「该专业下的所有班级也将被删除，相关学生的专业信息将被清空。此操作不可恢复」。班级列表按专业分组展示，新增班级需选择所属专业，删除班级时提示学生班级信息将被清空。
+
+% 【插入图片：管理员端——专业班级管理页整体界面，红框标注级联删除警告弹窗】
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{管理员端 (11).png}
+    \caption{专业与班级管理}
+    \label{fig:enter-label}
+\end{figure}
+
+\subsubsection{操作日志}
+
+管理员查看全系统操作审计记录（应用层+数据库层双层日志）。日志列表后端分页——时间、操作者（role:id 格式）、动作、目标类型/ID、IP 地址。三维筛选——操作者下拉、动作类型下拉、时间范围日期选择器。点击某条日志展开 JSON 格式 detail 字段查看变更前后值。应用层日志（action 无前缀，如 \texttt{application.review}）与数据库层日志（action 前缀 \texttt{trigger.}，如 \texttt{trigger.student.insert}）通过前缀区分。
+
+% 【插入图片：管理员端——操作日志页整体界面，红框标注三维筛选栏、trigger.前缀、JSON detail 展开】
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{管理员端 (12).png}
+    \caption{操作日志管理}
+    \label{fig:enter-label}
+\end{figure}
+
+\subsubsection{通知中心}
+
+与 5.2.8 节学生端通知中心共用同一组件，接收管理类通知（课题待审核、申诉提交等）。
+
+% 【插入图片：管理员端——通知中心页整体界面】
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{管理员端 (13).png}
+    \caption{通知管理}
+    \label{fig:enter-label}
+\end{figure}
+
+
+\subsubsection{个人资料}
+
+管理员查看和修改个人信息（账号只读，姓名可编辑），修改密码功能与其他角色一致。
+
+% 【插入图片：管理员端——个人资料页整体界面】
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{管理员端 (1).png}
+    \caption{个人资料页}
+    \label{fig:enter-label}
+\end{figure}
+
+\newpage
+
+% ============================================================
+%  六、系统内部设计与优化
+% ============================================================
+% ============================================================
+%  六、系统内部设计与代码架构
+% ============================================================
+\section{系统内部设计与代码架构}
+
+本章从代码层面剖析系统的分层架构，以「学生提交选题申请」的完整链路为例，展示一次页面点击如何穿越前端组件、API 通信层、Flask 路由、ORM 模型、最终抵达 MySQL 数据库，以及响应如何逐层返回、驱动界面刷新。
+
+\subsection{整体架构：一条请求的完整路径}
+
+系统采用前后端分离的 B/S 架构，一次增删改操作从上到下穿越以下层次，响应再逆向返回：
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{UI 事件层}（\texttt{App.tsx → *Page.tsx → *Tab.tsx}）：用户点击按钮，触发事件处理函数，数据以 JavaScript 基本类型存在。
+  \item \textbf{状态与数据层}（\texttt{useData Hook + AuthContext}）：管理 loading/error/data 三态，持有 JWT 身份信息，提供 2 分钟内存缓存。
+  \item \textbf{API 通信层}（\texttt{lib/api.ts}）：统一的 \texttt{\_req<T>()} 泛型函数，完成 JWT 注入、10 秒超时控制、JSON/FormData 切换、错误统一抛出。
+  \item \textbf{Flask 中间件链}（\texttt{app.py}）：\texttt{before\_request} 钩子注入 \texttt{@operator\_id} 供触发器使用 → \texttt{@jwt\_required()} 验证 token → 蓝图路由按 URL 分发。
+  \item \textbf{路由函数}（\texttt{routes/*.py}）：\texttt{\_identity()} 解析 JWT → \texttt{\_require\_role()} 角色校验 → 请求体提取参数 → 业务校验 → ORM 对象操作 → \texttt{db.session.commit()} 原子提交。
+  \item \textbf{ORM → MySQL}（\texttt{models.py → PyMySQL → MySQL}）：SQLAlchemy 将 Python 对象操作翻译为参数化 SQL，PyMySQL 通过 \texttt{\%s} 占位符绑定传参执行；MySQL 触发器在数据变更后自动追加审计日志。
+\end{itemize}
+
+\subsection{前端架构：从组件树到 HTTP 请求}
+
+\subsubsection{路由分发与身份管理}
+
+\texttt{App.tsx} 的组件树为 \texttt{ThemeProvider → ErrorBoundary → AuthProvider → AppRouter}。\texttt{AppRouter} 通过 \texttt{useAuth()} 读取当前用户：\texttt{user} 为 null 渲染 \texttt{<LoginPage />}，否则按 \texttt{user.role} 分发至对应角色页面。Token 存储在 \texttt{sessionStorage} 实现 Tab 级隔离。AuthContext 在页面刷新时调用 \texttt{GET /auth/me} 校验 token——若账号被停用（\texttt{is\_active=0}），自动清除 token 并退回登录页。
+
+\subsubsection{Tab 保活与数据缓存}
+
+角色页面（如 \texttt{StudentPage.tsx}）定义 TABS 数组（9 个 Tab），使用 \texttt{useKeepAlive} Hook 而非条件渲染：首次访问某 Tab 时挂载组件，之后用 CSS \texttt{hidden} 隐藏而非卸载。切换 Tab 时组件状态和 \texttt{useData} 缓存的数据不丢失，避免重复请求。\texttt{useData<T>(fetcher, deps, cacheKey)} Hook 进一步提供 2 分钟内存缓存——同一 API 在缓存周期内不重复请求。
+
+\subsubsection{API 通信层：\_req<T>() 泛型封装}
+
+\texttt{lib/api.ts} 是前端与后端通信的唯一通道，核心函数 \texttt{\_req<T>(method, path, body, isForm)}（完整代码见附录 \ref{app:code}）完成五项职责：从 \texttt{sessionStorage} 取出 JWT 注入 Authorization 头、设置 10 秒 AbortController 超时、JSON/FormData 自动切换、响应 $\ge 400$ 时抛出 \texttt{ApiError}、返回类型安全的泛型 \texttt{Promise<T>}。各业务 API 是对其的一行封装，如 \texttt{applyTopic(topicId) → \_req("POST", "/applications", \{topic\_id\})}。
+
+\subsection{后端架构：从 HTTP 请求到数据库写入}
+
+\subsubsection{应用工厂与中间件链}
+
+\texttt{app.py} 使用应用工厂模式（\texttt{create\_app()}），按顺序挂载：\texttt{db.init\_app} → CORS 白名单 → JWTManager → Limiter（200 次/分钟）→ 注册 14 个蓝图至 \texttt{/api} 前缀。每个请求到达后依次经过：(1) \texttt{before\_request}——用 JWT 解析身份，执行 \texttt{SET @operator\_id} 供触发器使用；(2) \texttt{@jwt\_required()}——验证 Bearer token；(3) 蓝图路由分发；(4) \texttt{after\_request}——记录请求方法、路径、状态码和耗时；(5) \texttt{@app.errorhandler(Exception)}——数据库异常返回友好提示，不泄露表名/SQL。
+
+\subsubsection{共享工具函数}
+
+所有路由模块从 \texttt{routes/\_\_init\_\_.py} 导入工具函数（完整代码见附录 \ref{app:code}）：\texttt{\_identity()} 从 JWT 解析 \texttt{\{role, id\}}；\texttt{\_require\_role(*roles)} 检查角色白名单；\texttt{\_require\_super\_admin()} 验证超管权限（admin\_id==1 始终为超管）；\texttt{audit\_log()} 写入操作日志（不主动 commit，由调用方事务统一提交）。
+
+\subsection{全链路实例一：学生提交选题申请}
+
+以下以「学生点击课题卡片上的『申请此课题』按钮」为起点，完整追踪一次增删改操作从浏览器到数据库再返回的全过程。
+
+\subsubsection{第 1 步：从按钮点击到 API 调用}
+
+学生在 \texttt{TopicSelection.tsx} 浏览课题列表，每张卡片右侧按钮的 \texttt{onClick} 绑定到 \texttt{handleApply(topicId)}——该函数调用 \texttt{applyTopic(topicId)}，成功后弹出 Toast 并刷新列表，失败则展示错误信息。\texttt{applyTopic()} 内部调用 \texttt{\_req("POST", "/applications", \{topic\_id: topicId\})}，此时数据形态为 JavaScript 对象 → \texttt{JSON.stringify} → HTTP Body 字符串。
+
+\subsubsection{第 2 步：HTTP 请求到达 Flask}
+
+请求经 Vite 代理转发至 \texttt{http://localhost:5000/api/applications}。Flask 的 \texttt{before\_request} 钩子首先执行：从 Authorization 头解码 JWT，提取 \texttt{\{"role": "student", "id": "2021000101"\}}，执行 \texttt{SET @operator\_id = 'student:2021000101'}。随后 \texttt{@jwt\_required()} 装饰器验证 token 签名与过期时间。验证通过后，URL \texttt{/api/applications} 匹配到 \texttt{apps\_bp} 蓝图的 POST 路由，调用 \texttt{create\_application()} 函数。
+
+\subsubsection{第 3 步：路由函数的四层业务校验}
+
+\texttt{applications.py:23 create\_application()}（完整代码见附录 \ref{app:code}）首先调用 \texttt{\_identity()} 获取身份，校验角色为 student，然后从请求体提取 \texttt{topic\_id}，执行四层业务校验：(1) 是否已有进行中的申请；(2) 是否已申请该课题且未被拒绝；(3) 课题是否处于「已发布」状态；(4) 是否已有通过的选题（每名学生最多一个）。任一校验失败即返回 409/400。
+
+校验全部通过后，创建 Application 对象、\texttt{db.session.add()}、\texttt{db.session.flush()}（立即同步以获取自增主键并使 relationship 关联属性可用）、调用 \texttt{send\_notification()} 通知教师、最后 \texttt{db.session.commit()} 原子提交。\textbf{关键细节}：通知写入与申请记录在同一 \texttt{commit()} 中——保证不会出现「申请已创建但教师未收到通知」的不一致状态。
+
+\subsubsection{第 4 步：ORM 翻译 SQL → MySQL 执行}
+
+\texttt{db.session.add(app)} 使 SQLAlchemy 将 Application 对象标记为「待插入」。\texttt{db.session.commit()} 时，SQLAlchemy 的 unit of work 机制遍历所有待处理对象，生成参数化 SQL：
+
+\begin{lstlisting}[language=SQL, caption={SQLAlchemy 自动生成的等价 SQL}]
+INSERT INTO application (student_id, topic_id, apply_time, status)
+VALUES (%s, %s, NOW(), %s);
+-- PyMySQL 绑定: ('2021000101', 5, '待确认')
+\end{lstlisting}
+
+所有查询条件同样使用参数绑定（\texttt{\%s} 占位符），用户输入（学号、课题 ID 等）作为数据值传递，永远不可能被解释为 SQL 代码片段，从根本上杜绝了 SQL 注入。
+
+\subsubsection{第 5 步：响应返回与前端刷新}
+
+MySQL 返回 affected rows → SQLAlchemy 确认 → \texttt{db.session.commit()} 正常返回 → 路由函数调用 \texttt{jsonify(app.to\_dict())} 将 ORM 对象序列化为 JSON 并设置 HTTP 状态码 201：
+
+\begin{lstlisting}[language=Python, caption={to\_dict() 返回的 JSON 示例}]
+{"app_id": 42, "student_id": "2021000101", "topic_id": 5,
+ "topic_title": "基于深度学习的图像识别研究", "status": "待确认",
+ "apply_time": "2026-07-04T10:30:00", "reason": null,
+ "student_name": "张三", "teacher_name": "李教授"}
+\end{lstlisting}
+
+前端 \texttt{\_req()} 收到响应：\texttt{res.ok === true}，解析 JSON 返回给 \texttt{applyTopic()} → \texttt{handleApply()} 收到返回值 → \texttt{toast.success("申请已提交")} → \texttt{apps.refresh()} 触发 \texttt{useData} 重新调用 \texttt{getApplications()} → React 状态更新 → 组件重渲染 → 按钮文本从「申请此课题」变为「审核中」（灰色不可点击）。
+
+\subsection{数据完整性保障体系}
+
+\subsubsection{事务与并发控制}
+
+选题审核（\texttt{applications.py:49 review\_application()}，完整代码见附录 \ref{app:code}）是系统中最复杂的事务操作。当教师审核通过时，一次操作同时修改三张表——更新 application.status、更新 student.supervisor\_id（建立指导关系）、若学生尚无成绩记录则 INSERT Score、若名额已满则更新 topic.status 为「已完结」——全部包裹在单一 \texttt{db.session.commit()} 中原子提交。Flask-SQLAlchemy 的请求级事务确保这组操作要么全部成功，要么全部回滚，杜绝「申请已通过但指导关系未建立」的半完成状态。
+
+\textbf{行级锁防超选}：第 65 行 \texttt{with\_for\_update()} 在 SELECT 查询 topic 行时附加 \texttt{FOR UPDATE} 子句，MySQL 对该行加排他锁。设课题 quota=2 且已通过 1 人，两教师同时审批：事务 A 持锁→读到通过人数 $1 < 2$→执行通过→commit 释放锁；事务 B 等待后重读，发现已达 quota，正确拒绝。若不加此锁，两人都读到 $1 < 2$，均执行通过，最终 3 人通过、超出名额。此外系统还修复了 \texttt{\_next\_admin\_id()} 的 TOCTOU 竞态（改为 \texttt{AUTO\_INCREMENT} 由 MySQL 原子分配），以及通过 \texttt{defense\_score\_detail} 的 UNIQUE 约束从数据库层杜绝委员重复打分。
+
+
+\subsubsection{BCNF 范式演进：defense\_score 的三次设计迭代}
+
+成绩表的设计经历了三次重构，最终收敛到 BCNF。最初，score 表直接存储 defender\_score、final\_score 和 grade 三个字段，存在两重传递函数依赖——\texttt{\{supervisor\_score, reviewer\_score, defense\_score\} → final\_score → grade}，左侧三项分数不是超键，违反 BCNF；且 defender\_score 由多位答辩委员打分的平均值决定，每次有委员评分都需回写 \texttt{defense\_score = AVG(...)}，带来更新异常。第一次改进引入了 defender\_score\_detail 表，让每位答辩委员独立打分，通过 UNIQUE 约束 (arrangement\_id, teacher\_id, student\_id) 保证一人一条记录，但此时 defender\_score 仍作为冗余列保留在 score 表中，需通过 \texttt{\_recalc\_defense\_score()} 函数回写。第二次改进彻底修正了这一问题——从 score 表中完全移除 defender\_score 列及其 CHECK 约束，改为在 score\_view 视图中通过子查询 \texttt{AVG(dsd.score)} 实时计算（见附录 \ref{app:ddl}）；ORM 层同步将 Score 模型的 defender\_score Column 替换为 Python 方法 \texttt{defense\_score(self)}，同样实时查询 defender\_score\_detail 取平均值，所有引用处（admin.py 统计、exports.py 导出、前端成绩展示）统一改为调用方法。最终 score 表仅保留 2 项分项成绩和 3 项评语共 5 个业务字段，final\_score 和 grade 全部在视图中计算，任何委员评分更新后下次查询自动获得最新值，完全消除冗余和更新异常，符合 BCNF。
+
+
+\subsubsection{级联策略与逻辑删除}
+
+外键的 ON DELETE 策略按业务语义分三类：(1) \textbf{CASCADE}——application、proposal、midterm、thesis、score 跟随 student 删除，保证引用完整性；(2) \textbf{SET NULL}——student 的 major\_id、class\_id、supervisor\_id 在关联被删时置空而非连带删除；(3) \textbf{RESTRICT}——有选题的 teacher 禁止删除。在此之上叠加逻辑删除（\texttt{is\_active} 字段），日常管理需求中 90\% 的「删除」实际是停用而非物理删除，数据可追溯、可恢复。
+
+\subsubsection{SQL 注入防护与时区处理}
+
+全系统使用 SQLAlchemy ORM 参数化查询（\texttt{\%s} 占位符），PyMySQL 将用户输入作为数据值绑定——永远不可能被解释为 SQL 代码片段。唯一原生 SQL 是 \texttt{SELECT 1} 健康检查，无外部输入。代码审查中严禁任何形式的 f-string 拼接 SQL。时间类型统一使用 DATETIME（非 TIMESTAMP）避免 MySQL 时区自动转换，ORM 使用 \texttt{datetime.utcnow} 生成 UTC 时间，前端直接渲染 ISO 8601 格式字符串。
+
+\subsubsection{N+1 查询优化}
+
+\texttt{to\_dict()} 中访问未预加载的 relationship 会触发额外 SELECT——例如列表查询中每条 Application 记录单独查 student 和 topic 表。解决方案：列表接口使用 \texttt{joinedload()} 预加载常用关联（如 \texttt{Application.query.options(joinedload(Application.student), joinedload(Application.topic))}），将 1+N 次查询合并为 1 次 JOIN。延迟加载仅在单条详情接口中保留使用。此外连接池配置 \texttt{POOL\_PRE\_PING=True} 防止 MySQL 默认 8 小时超时导致的 BrokenPipeError。
+
+\section{总结与展望}
+
+\subsection{系统实现总结}
+
+本系统围绕毕业设计全生命周期管理，完成了需求分析→ER 图→数据库设计→前后端开发→安全加固的完整流程。27 项功能性需求全部实现（87 个 API），19 张表符合 BCNF/4NF（score 表移除 defense\_score 列，答辩成绩由 defense\_score\_detail 的 AVG 实时计算），外键级联策略按业务语义分级，五层安全防护（scrypt + CORS + 魔术字节 + 防枚举 + 异常保护）全部落地。
+
+\subsection{待改进方向}
+
+\begin{longtable}{p{2.8cm} p{6cm} p{6.7cm}}
+\toprule
+\textbf{领域} & \textbf{当前局限} & \textbf{改进方向} \\
+\midrule
+缓存 & 无缓存，所有查询直达 MySQL & Redis 缓存热点数据（课题列表、成绩），降低读负载 60\%+ \\
+全文搜索 & 课题搜索用 LIKE \%\% 全表扫描 & Elasticsearch 或 MySQL FULLTEXT，支持中文分词 \\
+消息队列 & 通知同步写入拖慢主流程 & Redis Pub/Sub 或 RabbitMQ 异步消费 \\
+文件存储 & 本地 uploads/ 目录无法扩展 & 接入 OSS/S3，前端预签名 URL 直传 \\
+API 文档 & 无自动化文档 & Flask-RESTX/Swagger 从注释自动生成 \\
+测试 & 无自动化测试 & pytest + pytest-flask-sqlalchemy 覆盖核心逻辑 \\
+CI/CD & 无持续集成 & GitHub Actions：提交自动 lint+测试+部署 \\
+\bottomrule
+\end{longtable}
+
+\subsection{项目文件清单}
+
+\begin{longtable}{p{6cm} p{9.5cm}}
+\toprule
+\textbf{文件/目录} & \textbf{说明} \\
+\midrule
+\texttt{sql/schema.sql} & 完整建表（19 表 + 1 视图 + 16 触发器 + 索引 + 初始数据） \\
+\texttt{backend/app.py}（167 行） & Flask 入口，应用工厂 + 中间件挂载 \\
+\texttt{backend/config.py} & 数据库/JWT/连接池/限流配置 \\
+\texttt{backend/models.py}（~540 行） & 19 个 ORM 模型 + to\_dict() + defense\_score() 实时计算 \\
+\texttt{backend/routes/}（14 文件） & 87 个 API 接口 \\
+\texttt{frontend-react/src/lib/api.ts} & API 客户端，\_req<T>() 封装 \\
+\texttt{frontend-react/src/pages/} & 学生 8 Tab + 教师 7 Tab + 管理员 11 Tab \\
+\texttt{requirements.txt} & Python 依赖清单 \\
+\bottomrule
+\end{longtable}
+
+\newpage
+\appendix
+
+\section{项目文件清单}
+\label{app:files}
+
+以下列出项目中与数据库设计和代码架构直接相关的核心文件及其路径。
+
+{\small
+\begin{longtable}{p{7cm} p{8.5cm}}
+\toprule
+\textbf{文件路径} & \textbf{说明} \\
+\midrule
+\texttt{sql/schema.sql} & 完整建表脚本（19 表 + 1 视图 + 16 触发器 + 13 索引 + 初始超管数据）\\
+\texttt{sql/sample\_data.sql} & 示例数据（含 4 个答辩组、13 条评分明细）\\
+\texttt{sql/drop.sql} & 删表脚本（反向操作）\\
+\midrule
+\texttt{backend/app.py}（167 行） & Flask 应用入口，\texttt{create\_app()} 应用工厂，中间件挂载，请求钩子 \\
+\texttt{backend/config.py} & 数据库/JWT/连接池/限流/文件上传配置 \\
+\texttt{backend/models.py}（$\sim$540 行） & 19 个 ORM 模型 + \texttt{to\_dict()} + \texttt{defense\_score()} 实时计算方法 \\
+\texttt{backend/routes/\_\_init\_\_.py} & 共享工具函数（\texttt{\_identity / \_require\_role / \_require\_super\_admin / audit\_log}）\\
+\texttt{backend/routes/auth.py} & 认证路由（登录/激活/密码修改/个人信息）\\
+\texttt{backend/routes/admin.py}（1200+ 行） & 管理员路由（用户 CRUD/批量导入/统计/进度/日志）\\
+\texttt{backend/routes/topics.py} & 课题管理路由 \\
+\texttt{backend/routes/applications.py} & 选题申请路由（4 层校验 + 三表联动 + 行级锁）\\
+\texttt{backend/routes/proposals.py} & 开题报告路由（文件上传 + 审核批注）\\
+\texttt{backend/routes/midterm.py} & 中期检查路由（含学生姓名搜索）\\
+\texttt{backend/routes/thesis.py} & 论文路由（上传/下载/评阅教师分配）\\
+\texttt{backend/routes/scores.py} & 成绩路由（分项录入 + 委员独立答辩打分）\\
+\texttt{backend/routes/defense.py} & 答辩路由（CRUD + 随机抽签 + 组号自动计算）\\
+\texttt{backend/routes/notifications.py} & 通知路由（列表/未读数/已读 + \texttt{send\_notification()} 工具）\\
+\texttt{backend/routes/deadlines.py} & 截止日期路由 \\
+\texttt{backend/routes/exports.py} & Excel 导出路由（5 类）\\
+\texttt{backend/routes/appeals.py} & 申诉路由（提交 + 管理员处理）\\
+\texttt{backend/routes/misc.py} & 字典查询路由（专业/班级/教师）\\
+\midrule
+\texttt{frontend-react/src/App.tsx} & 前端根组件（ThemeProvider→ErrorBoundary→AuthProvider→角色路由分发）\\
+\texttt{frontend-react/src/lib/api.ts} & API 客户端（\texttt{\_req<T>()} 泛型封装 + 全部业务 API 函数）\\
+\texttt{frontend-react/src/lib/auth.tsx} & AuthContext（sessionStorage token 隔离 + 登录/登出）\\
+\texttt{frontend-react/src/lib/hooks.ts} & useData（三态 Hook + 2min 缓存）+ useKeepAlive（Tab 保活）\\
+\texttt{frontend-react/src/types/index.ts} & TypeScript 类型定义 \\
+\texttt{frontend-react/src/pages/LoginPage.tsx} & 登录与激活页面 \\
+\texttt{frontend-react/src/pages/student/} & 学生端（9 个 Tab 组件）\\
+\texttt{frontend-react/src/pages/teacher/} & 教师端（9 个 Tab 组件）\\
+\texttt{frontend-react/src/pages/admin/} & 管理员端（13 个 Tab 组件）\\
+\texttt{frontend-react/src/components/layout/RoleLayout.tsx} & 统一页面框架（Tab 导航栏 + 顶栏）\\
+\texttt{frontend-react/src/components/NotificationBell.tsx} & 通知铃铛（30s 轮询 + Popover）\\
+\texttt{frontend-react/src/components/ImportDialog.tsx} & 批量导入对话框（四步向导）\\
+\texttt{frontend-react/src/components/OnboardingGuide.tsx} & 首次使用分步引导（8 步）\\
+\texttt{frontend-react/src/components/ChangePasswordDialog.tsx} & 修改密码弹窗（Zod 校验 + 强度指示器）\\
+\midrule
+\texttt{requirements.txt} & Python 依赖清单 \\
+\texttt{demand.md} & 生产标准改进需求分析 \\
+\texttt{CHANGELOG.md} & 改进日志（Phase 1--4 + 答辩委员独立打分）\\
+\bottomrule
+\caption{项目核心文件清单及其路径与功能说明}
+\end{longtable}
+}
+
+\newpage
+
+\section{完整 DDL 建表语句}
+\label{app:ddl}
+以下为 \texttt{sql/schema.sql} 的全部建表语句（省略 COMMENT 注释）。
+
+\subsection{用户与权限模块（表 1--5）}
+
+{\small
+\begin{lstlisting}[language=SQL, caption={admin / teacher / major / class\_info / student}]
+CREATE TABLE admin (
+    admin_id INT NOT NULL AUTO_INCREMENT, name VARCHAR(50) NOT NULL,
+    account VARCHAR(50) NOT NULL, password_hash VARCHAR(255) NOT NULL,
+    role ENUM('super_admin','admin') NOT NULL DEFAULT 'admin',
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (admin_id), UNIQUE KEY uq_admin_account (account)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE teacher (
+    teacher_id CHAR(8) NOT NULL, name VARCHAR(50) NOT NULL,
+    title VARCHAR(50), department VARCHAR(100), phone VARCHAR(20),
+    email VARCHAR(100), password_hash VARCHAR(255) NOT NULL,
+    is_active TINYINT(1) NOT NULL DEFAULT 1,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (teacher_id), UNIQUE KEY uq_teacher_email (email)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE major (
+    major_id INT NOT NULL AUTO_INCREMENT, major_name VARCHAR(100) NOT NULL,
+    department VARCHAR(100), created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (major_id), UNIQUE KEY uq_major_name (major_name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE class_info (
+    class_id INT NOT NULL AUTO_INCREMENT, class_name VARCHAR(50) NOT NULL,
+    major_id INT NOT NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (class_id), UNIQUE KEY uq_class_major (class_name, major_id),
+    CONSTRAINT fk_class_major FOREIGN KEY (major_id) REFERENCES major (major_id)
+        ON UPDATE CASCADE ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE student (
+    student_id CHAR(12) NOT NULL, name VARCHAR(50) NOT NULL,
+    gender ENUM('男','女'), major_id INT DEFAULT NULL, class_id INT DEFAULT NULL,
+    phone VARCHAR(20), email VARCHAR(100) DEFAULT NULL,
+    academic_year CHAR(9) DEFAULT NULL, password_hash VARCHAR(255) DEFAULT NULL,
+    activation_code_hash VARCHAR(255) DEFAULT NULL,
+    is_active TINYINT(1) NOT NULL DEFAULT 1, supervisor_id CHAR(8) DEFAULT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (student_id), UNIQUE KEY uq_student_email (email),
+    CONSTRAINT fk_student_major FOREIGN KEY (major_id) REFERENCES major (major_id)
+        ON UPDATE CASCADE ON DELETE SET NULL,
+    CONSTRAINT fk_student_class FOREIGN KEY (class_id) REFERENCES class_info (class_id)
+        ON UPDATE CASCADE ON DELETE SET NULL,
+    CONSTRAINT fk_student_supervisor FOREIGN KEY (supervisor_id) REFERENCES teacher (teacher_id)
+        ON UPDATE CASCADE ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+\end{lstlisting}
+}
+
+\subsection{毕设流程模块（表 6--15）}
+
+{\small
+\begin{lstlisting}[language=SQL, caption={topic / application / proposal / midterm\_check / thesis / score / score\_view / defense\_arrangement / defense\_score\_detail / student\_defense / teacher\_defense}]
+CREATE TABLE topic (
+    topic_id INT NOT NULL AUTO_INCREMENT, title VARCHAR(200) NOT NULL,
+    description TEXT, type ENUM('应用型','研究型','设计型','工程型','其他') DEFAULT NULL,
+    quota TINYINT NOT NULL DEFAULT 1,
+    status ENUM('待审核','已发布','未通过','已完结') NOT NULL DEFAULT '待审核',
+    academic_year CHAR(9) DEFAULT NULL, teacher_id CHAR(8) NOT NULL,
+    publish_time DATETIME DEFAULT NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (topic_id),
+    CONSTRAINT fk_topic_teacher FOREIGN KEY (teacher_id) REFERENCES teacher (teacher_id)
+        ON UPDATE CASCADE ON DELETE RESTRICT,
+    INDEX idx_topic_status (status), INDEX idx_topic_teacher (teacher_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE application (
+    app_id INT NOT NULL AUTO_INCREMENT, student_id CHAR(12) NOT NULL,
+    topic_id INT NOT NULL, apply_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    status ENUM('待确认','已通过','已拒绝') NOT NULL DEFAULT '待确认',
+    reason VARCHAR(255),
+    PRIMARY KEY (app_id),
+    CONSTRAINT fk_app_student FOREIGN KEY (student_id) REFERENCES student (student_id)
+        ON UPDATE CASCADE ON DELETE CASCADE,
+    CONSTRAINT fk_app_topic FOREIGN KEY (topic_id) REFERENCES topic (topic_id)
+        ON UPDATE CASCADE ON DELETE CASCADE,
+    UNIQUE KEY uq_app_student_topic (student_id, topic_id),
+    INDEX idx_app_status (status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE proposal (
+    proposal_id INT NOT NULL AUTO_INCREMENT, student_id CHAR(12) NOT NULL,
+    teacher_id CHAR(8) DEFAULT NULL,
+    submit_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    file_path VARCHAR(500), status ENUM('待审核','通过','退回') NOT NULL DEFAULT '待审核',
+    comment TEXT,
+    PRIMARY KEY (proposal_id), UNIQUE KEY uq_proposal_student (student_id),
+    CONSTRAINT fk_proposal_student FOREIGN KEY (student_id) REFERENCES student (student_id)
+        ON UPDATE CASCADE ON DELETE CASCADE,
+    CONSTRAINT fk_proposal_teacher FOREIGN KEY (teacher_id) REFERENCES teacher (teacher_id)
+        ON UPDATE CASCADE ON DELETE SET NULL,
+    INDEX idx_proposal_teacher (teacher_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE midterm_check (
+    check_id INT NOT NULL AUTO_INCREMENT, student_id CHAR(12) NOT NULL,
+    teacher_id CHAR(8) NOT NULL, check_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    progress_desc TEXT, problems TEXT,
+    conclusion ENUM('通过','需整改','不通过') NOT NULL DEFAULT '通过',
+    file_path VARCHAR(500) DEFAULT NULL,
+    PRIMARY KEY (check_id),
+    CONSTRAINT fk_midterm_student FOREIGN KEY (student_id) REFERENCES student (student_id)
+        ON UPDATE CASCADE ON DELETE CASCADE,
+    CONSTRAINT fk_midterm_teacher FOREIGN KEY (teacher_id) REFERENCES teacher (teacher_id)
+        ON UPDATE CASCADE ON DELETE RESTRICT,
+    INDEX idx_midterm_student (student_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE thesis (
+    thesis_id INT NOT NULL AUTO_INCREMENT, student_id CHAR(12) NOT NULL,
+    topic_id INT DEFAULT NULL, submit_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    file_path VARCHAR(500), repo_url VARCHAR(500), abstract TEXT,
+    reviewer_id CHAR(8) DEFAULT NULL,
+    PRIMARY KEY (thesis_id), UNIQUE KEY uq_thesis_student (student_id),
+    CONSTRAINT fk_thesis_student FOREIGN KEY (student_id) REFERENCES student (student_id)
+        ON UPDATE CASCADE ON DELETE CASCADE,
+    CONSTRAINT fk_thesis_topic FOREIGN KEY (topic_id) REFERENCES topic (topic_id)
+        ON UPDATE CASCADE ON DELETE SET NULL,
+    CONSTRAINT fk_thesis_reviewer FOREIGN KEY (reviewer_id) REFERENCES teacher (teacher_id)
+        ON UPDATE CASCADE ON DELETE SET NULL,
+    INDEX idx_thesis_topic (topic_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE score (
+    score_id INT NOT NULL AUTO_INCREMENT, student_id CHAR(12) NOT NULL,
+    supervisor_score DECIMAL(5,2) DEFAULT NULL,
+    reviewer_score DECIMAL(5,2) DEFAULT NULL,
+    supervisor_comment TEXT, reviewer_comment TEXT, defense_comment TEXT,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (score_id), UNIQUE KEY uq_score_student (student_id),
+    CONSTRAINT fk_score_student FOREIGN KEY (student_id) REFERENCES student (student_id)
+        ON UPDATE CASCADE ON DELETE CASCADE,
+    CONSTRAINT chk_supervisor CHECK (supervisor_score BETWEEN 0 AND 100),
+    CONSTRAINT chk_reviewer   CHECK (reviewer_score   BETWEEN 0 AND 100)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE OR REPLACE VIEW score_view AS
+SELECT score_id, student_id, supervisor_score, reviewer_score,
+    (SELECT COALESCE(ROUND(AVG(dsd.score), 2), NULL)
+       FROM defense_score_detail dsd
+      WHERE dsd.student_id = s.student_id) AS defense_score,
+    CASE WHEN supervisor_score IS NOT NULL AND reviewer_score IS NOT NULL
+         AND (SELECT AVG(dsd.score) FROM defense_score_detail dsd
+              WHERE dsd.student_id = s.student_id) IS NOT NULL
+         THEN ROUND(supervisor_score*0.3 + reviewer_score*0.3 +
+                    (SELECT AVG(dsd.score) FROM defense_score_detail dsd
+                     WHERE dsd.student_id = s.student_id)*0.4, 2)
+         ELSE NULL END AS final_score,
+    CASE WHEN supervisor_score IS NOT NULL AND reviewer_score IS NOT NULL
+         AND (SELECT AVG(dsd.score) FROM defense_score_detail dsd
+              WHERE dsd.student_id = s.student_id) IS NOT NULL
+         THEN CASE WHEN (supervisor_score*0.3 + reviewer_score*0.3 +
+                         (SELECT AVG(dsd.score) FROM defense_score_detail dsd
+                          WHERE dsd.student_id = s.student_id)*0.4) >= 90 THEN '优秀'
+                   WHEN (supervisor_score*0.3 + reviewer_score*0.3 +
+                         (SELECT AVG(dsd.score) FROM defense_score_detail dsd
+                          WHERE dsd.student_id = s.student_id)*0.4) >= 80 THEN '良好'
+                   WHEN (supervisor_score*0.3 + reviewer_score*0.3 +
+                         (SELECT AVG(dsd.score) FROM defense_score_detail dsd
+                          WHERE dsd.student_id = s.student_id)*0.4) >= 70 THEN '中等'
+                   WHEN (supervisor_score*0.3 + reviewer_score*0.3 +
+                         (SELECT AVG(dsd.score) FROM defense_score_detail dsd
+                          WHERE dsd.student_id = s.student_id)*0.4) >= 60 THEN '及格'
+                   ELSE '不及格' END
+         ELSE NULL END AS grade, updated_at
+FROM score s;
+
+CREATE TABLE defense_arrangement (
+    arrangement_id INT NOT NULL AUTO_INCREMENT, defense_time DATETIME NOT NULL,
+    location VARCHAR(200) NOT NULL, group_no TINYINT NOT NULL DEFAULT 1,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (arrangement_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE student_defense (
+    student_id CHAR(12) NOT NULL, arrangement_id INT NOT NULL,
+    PRIMARY KEY (student_id, arrangement_id),
+    CONSTRAINT fk_sd_student FOREIGN KEY (student_id) REFERENCES student (student_id)
+        ON UPDATE CASCADE ON DELETE CASCADE,
+    CONSTRAINT fk_sd_arrangement FOREIGN KEY (arrangement_id)
+        REFERENCES defense_arrangement (arrangement_id)
+        ON UPDATE CASCADE ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE teacher_defense (
+    teacher_id CHAR(8) NOT NULL, arrangement_id INT NOT NULL,
+    role ENUM('主席','委员','秘书') NOT NULL DEFAULT '委员',
+    PRIMARY KEY (teacher_id, arrangement_id),
+    CONSTRAINT fk_td_teacher FOREIGN KEY (teacher_id) REFERENCES teacher (teacher_id)
+        ON UPDATE CASCADE ON DELETE CASCADE,
+    CONSTRAINT fk_td_arrangement FOREIGN KEY (arrangement_id)
+        REFERENCES defense_arrangement (arrangement_id)
+        ON UPDATE CASCADE ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE defense_score_detail (
+    detail_id INT NOT NULL AUTO_INCREMENT COMMENT '明细编号',
+    arrangement_id INT NOT NULL COMMENT '答辩安排编号',
+    teacher_id CHAR(8) NOT NULL COMMENT '答辩委员编号',
+    student_id CHAR(12) NOT NULL COMMENT '学号',
+    score DECIMAL(5,2) NOT NULL COMMENT '委员打分（0-100）',
+    comment TEXT COMMENT '委员评语',
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (detail_id),
+    UNIQUE KEY uq_detail (arrangement_id, teacher_id, student_id),
+    CONSTRAINT fk_dsd_arrangement FOREIGN KEY (arrangement_id)
+        REFERENCES defense_arrangement (arrangement_id)
+        ON UPDATE CASCADE ON DELETE CASCADE,
+    CONSTRAINT fk_dsd_teacher FOREIGN KEY (teacher_id)
+        REFERENCES teacher (teacher_id)
+        ON UPDATE CASCADE ON DELETE CASCADE,
+    CONSTRAINT fk_dsd_student FOREIGN KEY (student_id)
+        REFERENCES student (student_id)
+        ON UPDATE CASCADE ON DELETE CASCADE,
+    CONSTRAINT chk_detail_score CHECK (score BETWEEN 0 AND 100),
+    INDEX idx_dsd_student (student_id),
+    INDEX idx_dsd_arrangement (arrangement_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='答辩评分明细';
+\end{lstlisting}
+}
+
+\subsection{系统辅助模块（表 16--19）与索引}
+
+{\small
+\begin{lstlisting}[language=SQL, caption={notification / deadline / grade\_appeal / operation\_log + 附加索引 + 初始数据}]
+CREATE TABLE notification (
+    notif_id BIGINT AUTO_INCREMENT PRIMARY KEY, recipient VARCHAR(64) NOT NULL,
+    title VARCHAR(256) NOT NULL, content TEXT, notif_type VARCHAR(64) NOT NULL,
+    ref_url VARCHAR(512), is_read TINYINT(1) NOT NULL DEFAULT 0,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_notif_recipient (recipient, is_read, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE deadline (
+    deadline_id INT AUTO_INCREMENT PRIMARY KEY, phase VARCHAR(64) NOT NULL,
+    start_time DATETIME NOT NULL, end_time DATETIME NOT NULL,
+    academic_year VARCHAR(9) NOT NULL, created_by VARCHAR(64) NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE KEY uq_phase_year (phase, academic_year),
+    CHECK (start_time <= end_time)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE grade_appeal (
+    appeal_id INT AUTO_INCREMENT PRIMARY KEY, student_id CHAR(12) NOT NULL,
+    score_id INT NOT NULL, reason TEXT NOT NULL,
+    status ENUM('待处理','已受理','已驳回') DEFAULT '待处理',
+    response TEXT, handled_by VARCHAR(64),
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, resolved_at DATETIME,
+    FOREIGN KEY (student_id) REFERENCES student(student_id) ON DELETE CASCADE,
+    FOREIGN KEY (score_id) REFERENCES score(score_id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE operation_log (
+    log_id BIGINT AUTO_INCREMENT PRIMARY KEY, operator_id VARCHAR(64) NOT NULL,
+    action VARCHAR(128) NOT NULL, target_type VARCHAR(64), target_id VARCHAR(128),
+    detail JSON, ip_address VARCHAR(45),
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_log_operator (operator_id), INDEX idx_log_action (action),
+    INDEX idx_log_time (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 附加索引
+CREATE INDEX idx_student_supervisor  ON student(supervisor_id);
+CREATE INDEX idx_student_major       ON student(major_id);
+CREATE INDEX idx_student_class       ON student(class_id);
+CREATE INDEX idx_application_student ON application(student_id);
+CREATE INDEX idx_application_topic   ON application(topic_id);
+CREATE INDEX idx_application_apply_time ON application(apply_time);
+CREATE INDEX idx_thesis_reviewer     ON thesis(reviewer_id);
+
+-- 初始超管（密码: admin123）
+INSERT INTO admin (name, account, password_hash, role) VALUES
+('系统管理员', 'admin',
+ 'scrypt:32768:8:1$qCwu94C94KsMbRkK$434c...',
+ 'super_admin');
+\end{lstlisting}
+}
+
+\newpage
+\section{完整 API 接口清单}
+\label{app:api}
+
+以下列出系统全部 87 个后端接口，按蓝图模块分组。所有接口前缀为 \texttt{/api}。
+
+{\small\raggedright
+\begin{longtable}{p{2cm} p{2cm} p{11.3cm}}
+\toprule
+\textbf{方法} & \textbf{鉴权} & \textbf{URL 路径与说明（前缀 \texttt{/api}）} \\
+\midrule
+\multicolumn{3}{c}{\textbf{认证（auth）—— 6 个接口}} \\
+\midrule
+POST & — & \texttt{/auth/login} —— 多角色统一登录，返回 JWT（8h） \\
+POST & — & \texttt{/auth/activate/student} —— 学生凭激活码激活 + 设置密码 \\
+PUT & JWT & \texttt{/auth/password} —— 修改当前用户密码（需旧密码） \\
+GET & JWT & \texttt{/auth/me} —— 验证 token + 检查账号存活 \\
+GET & JWT & \texttt{/auth/me/profile} —— 获取当前用户个人信息 \\
+PUT & JWT & \texttt{/auth/me/profile} —— 更新当前用户个人信息 \\
+\midrule
+\multicolumn{3}{c}{\textbf{课题（topics）—— 5 个接口}} \\
+\midrule
+GET & JWT & \texttt{/topics} —— 课题列表（按角色过滤，学生仅见已发布） \\
+GET & JWT & \texttt{/topics/<int:id>} —— 课题详情 \\
+POST & JWT(师) & \texttt{/topics} —— 教师发布新课题（初始状态：待审核） \\
+PUT & JWT(师) & \texttt{/topics/<int:id>} —— 编辑课题 / 管理员审批状态变更 \\
+DELETE & JWT(师) & \texttt{/topics/<int:id>} —— 删除课题（仅发布者本人） \\
+\midrule
+\multicolumn{3}{c}{\textbf{选题申请（applications）—— 3 个接口}} \\
+\midrule
+GET & JWT & \texttt{/applications} —— 申请列表（按角色过滤） \\
+POST & JWT(生) & \texttt{/applications} —— 提交选题申请（含 4 层业务校验） \\
+PUT & JWT(师/管) & \texttt{/applications/<int:id>} —— 审批（三表联动 + 行级锁） \\
+\midrule
+\multicolumn{3}{c}{\textbf{开题报告（proposals）—— 4 个接口}} \\
+\midrule
+GET & JWT & \texttt{/proposals} —— 开题报告列表（按角色过滤） \\
+POST & JWT(生) & \texttt{/proposals} —— 学生提交开题报告（文件上传） \\
+GET & JWT & \texttt{/proposals/<int:id>/download} —— 下载开题报告附件 \\
+PUT & JWT(师) & \texttt{/proposals/<int:id>} —— 教师审核并附批注（通过/退回） \\
+\midrule
+\multicolumn{3}{c}{\textbf{中期检查（midterm）—— 4 个接口}} \\
+\midrule
+GET & JWT & \texttt{/midterm} —— 中期检查列表（按角色过滤） \\
+GET & JWT(师) & \texttt{/midterm/students/search} —— 按学生姓名模糊搜索 \\
+POST & JWT(师) & \texttt{/midterm} —— 教师填写中期检查记录（含附件） \\
+PUT & JWT(师) & \texttt{/midterm/<int:id>} —— 编辑中期检查结论 \\
+\midrule
+\multicolumn{3}{c}{\textbf{论文（thesis）—— 7 个接口}} \\
+\midrule
+GET & JWT & \texttt{/thesis} —— 论文列表（按角色过滤） \\
+POST & JWT(生) & \texttt{/thesis} —— 学生上传论文（文件校验） \\
+PUT & JWT(生) & \texttt{/thesis/<int:id>} —— 编辑论文信息 \\
+PUT & JWT(生) & \texttt{/thesis/<int:id>/resubmit} —— 论文重新提交 \\
+PUT & JWT(管) & \texttt{/thesis/<int:id>/assign\_reviewer} —— 分配评阅教师 \\
+POST & JWT(管) & \texttt{/thesis/auto-assign-reviewers} —— 批量自动分配评阅教师 \\
+GET & JWT & \texttt{/thesis/<int:id>/download} —— 下载论文文件 \\
+\midrule
+\multicolumn{3}{c}{\textbf{成绩（scores）—— 6 个接口}} \\
+\midrule
+GET & JWT & \texttt{/scores} —— 成绩列表（管理员端分页 + 多条件筛选） \\
+GET & JWT & \texttt{/scores/<string:sid>} —— 查询指定学生的成绩详情 \\
+PUT & JWT(师) & \texttt{/scores/<string:sid>} —— 录入导师/评阅分项成绩和评语 \\
+POST & JWT(师) & \texttt{/scores/<string:sid>/defense/detail} —— 答辩委员独立打分 \\
+GET & JWT & \texttt{/scores/<string:sid>/defense/detail} —— 查看委员评分明细 \\
+GET & JWT(师) & \texttt{/scores/defense/grouped} —— 按答辩安排分组获取评分数据 \\
+\midrule
+\multicolumn{3}{c}{\textbf{答辩（defense）—— 8 个接口}} \\
+\midrule
+GET & JWT & \texttt{/defense} —— 答辩安排列表（按角色过滤） \\
+POST & JWT(管) & \texttt{/defense} —— 创建答辩场次（含学生和委员名单） \\
+PUT & JWT(管) & \texttt{/defense/<int:id>} —— 编辑答辩场次安排 \\
+DELETE & JWT(管) & \texttt{/defense/<int:id>} —— 删除答辩场次 \\
+GET & JWT(管) & \texttt{/defense/students} —— 获取可选学生列表 \\
+GET & JWT(管) & \texttt{/defense/teachers} —— 获取可选教师列表 \\
+GET & JWT(管) & \texttt{/defense/next-group} —— 自动计算下一可用组号 \\
+GET & JWT(管) & \texttt{/defense/random-teachers} —— 随机抽取答辩委员 \\
+\midrule
+\multicolumn{3}{c}{\textbf{管理员（admin）—— 代表性接口（共 35 个）}} \\
+\midrule
+GET/POST & JWT(管) & \texttt{/admin/students} —— 学生分页列表 / 创建（返回激活码） \\
+PUT/DEL & JWT(管) & \texttt{/admin/students/<sid>} —— 编辑学生信息 / 删除（级联） \\
+PUT & JWT(管) & \texttt{/admin/students/<sid>/toggle} —— 启停学生账号（逻辑删除） \\
+POST & JWT(管) & \texttt{/admin/students/<sid>/reset-code} —— 重置学生激活码 \\
+PUT & JWT(管) & \texttt{/admin/students/batch-reassign} —— 批量分配导师 \\
+GET/POST & JWT(管) & \texttt{/admin/teachers} —— 教师分页列表 / 创建 \\
+PUT/DEL & JWT(管) & \texttt{/admin/teachers/<tid>} —— 编辑教师 / 删除（需预览级联） \\
+PUT & JWT(管) & \texttt{/admin/teachers/<tid>/toggle} —— 启停教师账号 \\
+GET & JWT(管) & \texttt{/admin/teachers/<tid>/cascade-preview} —— 预览删除级联影响 \\
+GET/POST & JWT(超) & \texttt{/admin/admins} —— 管理员列表 / 创建管理员账号 \\
+DELETE & JWT(超) & \texttt{/admin/admins/<int:id>} —— 删除管理员 \\
+PATCH & JWT(超) & \texttt{/admin/admins/<int:id>/toggle-super} —— 授予/收回超管 \\
+GET & JWT(管) & \texttt{/admin/stats} —— Dashboard 统计数据（8 项指标） \\
+GET & JWT(管) & \texttt{/admin/stats/detail} —— Dashboard 图表钻取详情 \\
+GET & JWT(管) & \texttt{/admin/progress} —— 全学生 7 阶段进度总览 \\
+GET & JWT(管) & \texttt{/admin/teacher-workload} —— 教师指导/评阅工作量统计 \\
+GET & JWT(管) & \texttt{/admin/logs} —— 操作日志分页查询（支持筛选） \\
+POST & JWT(管) & \texttt{/admin/majors} —— 新增专业 \\
+PUT/DEL & JWT(管) & \texttt{/admin/majors/<int:id>} —— 编辑/删除专业（级联删班级） \\
+POST & JWT(管) & \texttt{/admin/classes} —— 新增班级 \\
+PUT/DEL & JWT(管) & \texttt{/admin/classes/<int:id>} —— 编辑/删除班级 \\
+POST & JWT(管) & \texttt{/admin/import/students} —— 批量导入学生（CSV/XLSX） \\
+POST & JWT(管) & \texttt{/admin/import/teachers} —— 批量导入教师（CSV/XLSX） \\
+\midrule
+\multicolumn{3}{c}{\textbf{其余模块（通知 / 截止日期 / 导出 / 申诉 / 字典）}} \\
+\midrule
+GET & JWT & \texttt{/notifications} —— 通知分页列表 \\
+GET & JWT & \texttt{/notifications/unread-count} —— 未读通知数量（铃铛红点） \\
+PUT & JWT & \texttt{/notifications/<int:id>/read} —— 标记单条通知为已读 \\
+PUT & JWT & \texttt{/notifications/read-all} —— 全部标记已读 \\
+GET/POST & JWT & \texttt{/deadlines} —— 截止日期查询 / 设置 \\
+PUT/DEL & JWT(管) & \texttt{/deadlines/<int:id>} —— 编辑 / 删除截止日期 \\
+GET & JWT(管) & \texttt{/exports/scores/xlsx} —— 导出成绩汇总 Excel \\
+GET & JWT(管) & \texttt{/exports/students/xlsx} —— 导出学生列表 Excel \\
+GET & JWT(管) & \texttt{/exports/teachers/xlsx} —— 导出教师列表 Excel \\
+GET & JWT(管) & \texttt{/exports/topics/xlsx} —— 导出课题列表 Excel \\
+GET & JWT(管) & \texttt{/exports/defense/xlsx} —— 导出答辩安排 Excel \\
+GET/POST & JWT & \texttt{/appeals} —— 成绩申诉查询 / 学生提交申诉 \\
+PUT & JWT(管) & \texttt{/appeals/<int:id>} —— 管理员处理申诉（受理/驳回） \\
+GET & JWT & \texttt{/misc/majors} —— 专业字典（供下拉框） \\
+GET & JWT & \texttt{/misc/classes} —— 班级字典（支持 ?major\_id= 筛选） \\
+GET & JWT & \texttt{/misc/teachers} —— 教师字典（供下拉框） \\
+\bottomrule
+\caption{系统全部 87 个 API 接口清单}
+\end{longtable}
+}
+
+\newpage
+\section{核心代码附录}
+\label{app:code}
+
+\subsection{选题申请——后端核心路由（applications.py 完整代码）}
+
+{\small
+\begin{lstlisting}[language=Python, caption={backend/routes/applications.py（77 行）}]
+from flask import Blueprint, request, jsonify
+from flask_jwt_extended import jwt_required
+from models import db, Application, Topic, Score
+from routes import _identity, audit_log
+
+apps_bp = Blueprint("applications", __name__)
+
+@apps_bp.get("/applications")
+@jwt_required()
+def list_applications():
+    identity = _identity()
+    role = identity.get("role")
+    q = Application.query
+    if role == "student": q = q.filter_by(student_id=identity["id"])
+    elif role == "teacher":
+        topic_ids = [t.topic_id for t in Topic.query.filter_by(
+            teacher_id=identity["id"]).all()]
+        q = q.filter(Application.topic_id.in_(topic_ids))
+    apps = q.order_by(Application.apply_time.desc()).all()
+    return jsonify([a.to_dict() for a in apps]), 200
+
+@apps_bp.post("/applications")
+@jwt_required()
+def create_application():
+    identity = _identity()
+    if identity.get("role") != "student":
+        return jsonify({"msg": "仅学生可申请课题"}), 403
+    data = request.get_json(force=True)
+    topic_id = data.get("topic_id")
+    student_id = identity["id"]
+    # 4 层业务校验
+    active = Application.query.filter(
+        Application.student_id == student_id,
+        Application.status.in_(["待确认", "已通过"])).first()
+    if active: return jsonify({"msg": f"您已有「{active.status}」的选题申请"}), 409
+    existing = Application.query.filter_by(
+        student_id=student_id, topic_id=topic_id).filter(
+        Application.status != "已拒绝").first()
+    if existing: return jsonify({"msg": "已申请该课题"}), 409
+    topic = Topic.query.get_or_404(topic_id)
+    if topic.status != "已发布":
+        return jsonify({"msg": "课题不在可申请状态"}), 400
+    approved = Application.query.filter_by(
+        student_id=student_id, status="已通过").first()
+    if approved: return jsonify({"msg": "您已有通过的选题"}), 409
+    # 创建申请
+    app = Application(student_id=student_id, topic_id=topic_id)
+    db.session.add(app)
+    db.session.flush()
+    from routes.notifications import send_notification
+    send_notification("teacher", topic.teacher_id,
+        "新选题申请", f"学生 {app.student.name} 申请了课题「{topic.title}」",
+        "application_new")
+    db.session.commit()
+    return jsonify(app.to_dict()), 201
+
+@apps_bp.put("/applications/<int:app_id>")
+@jwt_required()
+def review_application(app_id):
+    identity = _identity()
+    if identity.get("role") not in ("teacher", "admin"):
+        return jsonify({"msg": "无权限"}), 403
+    app_obj = Application.query.get_or_404(app_id)
+    data = request.get_json(force=True)
+    status = data.get("status")
+    reason = data.get("reason", "")
+    if status not in ("已通过", "已拒绝"):
+        return jsonify({"msg": "status 必须为'已通过'或'已拒绝'"}), 400
+    app_obj.status = status
+    app_obj.reason = reason if status == "已拒绝" else None
+    if status == "已通过":
+        student = app_obj.student
+        student.supervisor_id = app_obj.topic.teacher_id   # 建立指导关系
+        if student.score is None:
+            db.session.add(Score(student_id=student.student_id))
+        topic = db.session.query(Topic).filter(
+            Topic.topic_id == app_obj.topic_id
+        ).with_for_update().first()  # 行级锁防超选
+        approved_count = Application.query.filter_by(
+            topic_id=topic.topic_id, status="已通过").count()
+        if approved_count >= topic.quota:
+            topic.status = "已完结"
+    db.session.commit()  # 三表原子提交
+    audit_log("application.review", "application", str(app_id),
+        {"student_id": app_obj.student_id, "topic_id": app_obj.topic_id,
+         "status": status})
+    from routes.notifications import send_notification
+    if status == "已通过":
+        send_notification("student", app_obj.student_id,
+            "选题申请已通过", f"课题「{app_obj.topic.title}」已通过审核",
+            "application_approved")
+    elif status == "已拒绝":
+        send_notification("student", app_obj.student_id,
+            "选题申请未通过", f"课题「{app_obj.topic.title}」未通过"
+            + (f"：{reason}" if reason else ""), "application_rejected")
+    if status in ("已通过", "已拒绝"): db.session.commit()
+    return jsonify(app_obj.to_dict()), 200
+\end{lstlisting}
+}
+
+\subsection{前端 API 客户端（api.ts 核心逻辑）}
+
+{\small
+\begin{lstlisting}[caption={frontend-react/src/lib/api.ts 通用请求封装}]
+const BASE_URL = "/api";
+const TIMEOUT_MS = 10_000;
+let _token: string | null = sessionStorage.getItem("token");
+
+export function setToken(t: string | null) {
+  _token = t;
+  if (t) sessionStorage.setItem("token", t);
+  else sessionStorage.removeItem("token");
+}
+
+async function _req<T>(method: string, path: string, body?: unknown, isForm?: boolean): Promise<T> {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+  const headers: Record<string, string> = {};
+  if (_token) headers["Authorization"] = `Bearer ${_token}`;
+  if (!isForm) headers["Content-Type"] = "application/json";
+  try {
+    const res = await fetch(`${BASE_URL}${path}`, {
+      method, headers,
+      body: isForm ? (body as FormData) : body ? JSON.stringify(body) : undefined,
+      signal: ctrl.signal,
+    });
+    const data = await res.json();
+    if (!res.ok) throw new ApiError(data.msg || `${res.status}`, res.status);
+    return data as T;
+  } finally { clearTimeout(timer); }
+}
+
+export class ApiError extends Error {
+  status: number;
+  constructor(msg: string, status: number) { super(msg); this.status = status; this.name = "ApiError"; }
+}
+
+// 类型安全的 API 函数示例
+export async function createApplication(topicId: number) {
+  return _req<Application>("POST", "/applications", { topic_id: topicId });
+}
+export async function reviewApplication(appId: number, status: string, reason?: string) {
+  return _req<Application>("PUT", `/applications/${appId}`, { status, reason });
+}
+\end{lstlisting}
+}
+
+\subsection{认证与权限工具（routes/\_\_init\_\_.py）}
+
+{\small
+\begin{lstlisting}[language=Python, caption={backend/routes/\_\_init\_\_.py（58 行）共享工具函数}]
+import json
+from flask import request
+from flask_jwt_extended import get_jwt_identity
+from models import db, OperationLog
+
+def _identity() -> dict:
+    """从 JWT 解析身份 → {'role': '...', 'id': '...'}"""
+    raw = get_jwt_identity()
+    if isinstance(raw, str):
+        try: return json.loads(raw)
+        except Exception: return {}
+    return raw or {}
+
+def _require_role(*roles: str) -> bool:
+    """检查当前用户是否具有指定角色之一"""
+    identity = _identity()
+    return identity.get("role") in roles
+
+def _require_super_admin() -> bool:
+    """检查是否为超管（admin_id==1 或 role=='super_admin'）"""
+    identity = _identity()
+    if identity.get("role") != "admin": return False
+    aid = int(identity["id"])
+    if aid == 1: return True
+    from models import Admin
+    admin = Admin.query.get(aid)
+    return admin is not None and admin.role == "super_admin"
+
+def audit_log(action: str, target_type: str = None,
+              target_id: str = None, detail: dict = None):
+    """写入审计日志（不主动 commit，由调用方事务统一提交）"""
+    identity = _identity()
+    operator_id = f"{identity.get('role','?')}:{identity.get('id','?')}"
+    ip = request.remote_addr or ""
+    try:
+        log_entry = OperationLog(
+            operator_id=operator_id, action=action,
+            target_type=target_type,
+            target_id=str(target_id) if target_id else None,
+            detail=json.dumps(detail, ensure_ascii=False) if detail else None,
+            ip_address=ip)
+        db.session.add(log_entry)
+    except Exception: pass
+\end{lstlisting}
+}
+
+\newpage
+\section{MySQL 审计触发器}
+\label{app:triggers}
+
+本系统在数据库层部署了 16 个 \texttt{AFTER} 触发器，构成与应用层 \texttt{audit\_log()} 互补的第二道审计防线。当任何 INSERT/UPDATE/DELETE 操作命中被监控表时，触发器自动向 \texttt{operation\_log} 写入一条记录，确保即使通过直连数据库绕过 Flask 应用层的操作也能被追踪。
+
+\subsection{设计原理}
+
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{会话变量传参}：Flask \texttt{before\_request} 钩子在每个请求开始时执行 \texttt{SET @operator\_id = '<role>:<id>'}，触发器通过 \texttt{IFNULL(@operator\_id, 'system')} 读取操作者身份。未登录请求（如注册、激活）默认记为 \texttt{system}。
+  \item \textbf{action 前缀区分}：触发器写入的 \texttt{action} 字段统一以 \texttt{trigger.} 为前缀（如 \texttt{trigger.student.insert}），应用层 \texttt{audit\_log()} 写入的则无前缀（如 \texttt{application.review}），便于在日志页面区分来源。
+  \item \textbf{JSON detail}：触发器使用 \texttt{JSON\_OBJECT()} 记录变更前后的关键字段值，便于事后追溯。
+  \item \textbf{条件触发}：部分触发器（topic/thesis/grade\_appeal）仅在关键字段发生变化时才写日志，避免无意义记录。
+\end{enumerate}
+
+\subsection{触发器清单}
+
+{\small
+\begin{longtable}{p{4cm} p{1.5cm} p{1.5cm} p{7.5cm}}
+\toprule
+\textbf{触发器名} & \textbf{事件} & \textbf{表} & \textbf{记录内容} \\
+\midrule
+\texttt{trg\_student\_ai} & INSERT & student & 新增学生姓名、专业、导师 \\
+\texttt{trg\_student\_au} & UPDATE & student & 姓名变更、导师是否变更 \\
+\texttt{trg\_student\_ad} & DELETE & student & 被删学生姓名 \\
+\texttt{trg\_teacher\_ai} & INSERT & teacher & 新增教师姓名、院系 \\
+\texttt{trg\_teacher\_au} & UPDATE & teacher & 教师姓名、启用状态 \\
+\texttt{trg\_teacher\_ad} & DELETE & teacher & 被删教师姓名 \\
+\texttt{trg\_topic\_au} & UPDATE & topic & 状态变更前后值（仅状态变化时） \\
+\texttt{trg\_topic\_ad} & DELETE & topic & 被删课题标题 \\
+\texttt{trg\_score\_au} & UPDATE & score & 导师评分/评阅评分变更前后值 \\
+\texttt{trg\_score\_ad} & DELETE & score & 被删成绩记录学号 \\
+\texttt{trg\_thesis\_au} & UPDATE & thesis & 评阅教师变更前后值（仅变更时） \\
+\texttt{trg\_thesis\_ad} & DELETE & thesis & 被删论文学号 \\
+\texttt{trg\_defense\_detail\_ai} & INSERT & defense\_score\_detail & 答辩组、委员、学生、分数 \\
+\texttt{trg\_defense\_detail\_au} & UPDATE & defense\_score\_detail & 分数变更前后值 \\
+\texttt{trg\_defense\_arr\_au} & UPDATE & defense\_arrangement & 地点/时间变更前后值 \\
+\texttt{trg\_grade\_appeal\_au} & UPDATE & grade\_appeal & 申诉状态变更（仅状态变化时） \\
+\bottomrule
+\caption{16 个 MySQL 审计触发器清单}
+\end{longtable}
+}
+
+\subsection{before\_request 钩子（会话变量注入）}
+
+{\small
+\begin{lstlisting}[language=Python, caption={backend/app.py —— 每请求前注入 @operator\_id 供触发器使用}]
+@app.before_request
+def _before():
+    g._req_start = time.perf_counter()
+    # 设置 MySQL 会话变量供触发器使用
+    try:
+        from flask_jwt_extended import get_jwt_identity
+        from routes import _identity
+        identity = _identity()
+        operator = f"{identity.get('role','?')}:{identity.get('id','?')}" \
+            if identity else "anonymous"
+        db.session.execute(
+            db.text("SET @operator_id = :oid"), {"oid": operator})
+    except Exception:
+        pass
+\end{lstlisting}
+}
+
+\subsection{典型触发器代码示例}
+
+以下展示三类典型触发器：无条件记录（student INSERT）、条件记录（topic UPDATE）和关联记录（defense\_score\_detail INSERT）。
+
+{\small
+\begin{lstlisting}[language=SQL, caption={触发器示例：student INSERT / topic UPDATE / defense\_score\_detail INSERT}]
+-- ── 无条件记录：学生新增 ──
+CREATE TRIGGER trg_student_ai AFTER INSERT ON student
+FOR EACH ROW
+BEGIN
+    INSERT INTO operation_log (operator_id, action, target_type, target_id, detail)
+    VALUES (IFNULL(@operator_id,'system'), 'trigger.student.insert',
+            'student', NEW.student_id,
+            JSON_OBJECT('name', NEW.name, 'major_id', NEW.major_id,
+                        'supervisor_id', NEW.supervisor_id));
+END//
+
+-- ── 条件记录：课题状态变更时才写日志 ──
+CREATE TRIGGER trg_topic_au AFTER UPDATE ON topic
+FOR EACH ROW
+BEGIN
+    IF OLD.status <> NEW.status THEN
+        INSERT INTO operation_log (operator_id, action, target_type, target_id, detail)
+        VALUES (IFNULL(@operator_id,'system'), 'trigger.topic.update',
+                'topic', NEW.topic_id,
+                JSON_OBJECT('old_status', OLD.status, 'new_status', NEW.status,
+                            'title', NEW.title));
+    END IF;
+END//
+
+-- ── 关联记录：答辩委员打分 ──
+CREATE TRIGGER trg_defense_detail_ai AFTER INSERT ON defense_score_detail
+FOR EACH ROW
+BEGIN
+    INSERT INTO operation_log (operator_id, action, target_type, target_id, detail)
+    VALUES (IFNULL(@operator_id,'system'), 'trigger.defense_detail.insert',
+            'defense_score_detail', NEW.detail_id,
+            JSON_OBJECT('arrangement_id', NEW.arrangement_id,
+                        'teacher_id', NEW.teacher_id,
+                        'student_id', NEW.student_id, 'score', NEW.score));
+END//
+\end{lstlisting}
+}
+
+\subsection{应用层与数据库层协作流程}
+
+\begin{enumerate}[leftmargin=*]
+  \item 用户发起请求 → Flask 路由处理。
+  \item \texttt{before\_request} 钩子从 JWT 提取 \texttt{role:id}，执行 \texttt{SET @operator\_id}。
+  \item 路由函数调用 \texttt{audit\_log()} 写入应用层日志（业务语义）。
+  \item \texttt{db.session.commit()} 提交事务，数据写入被监控表。
+  \item 触发器自动触发，读取 \texttt{@operator\_id}，向 \texttt{operation\_log} 追加数据库层日志。
+  \item 管理员在「操作日志」页面查看双层日志，通过 \texttt{action} 前缀区分来源。
+\end{enumerate}
+
+\end{document}

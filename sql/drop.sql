@@ -1,0 +1,1 @@
+DROP DATABASE graduation_mgmt; 
