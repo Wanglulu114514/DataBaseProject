@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+
+# 日志文件
+logs/*.log
+logs/*.log.*
+
+# 上传文件（调试产物，不应提交）
+uploads/proposals/*
+uploads/thesis/*
+!uploads/proposals/.gitkeep
+!uploads/thesis/.gitkeep
+
+# IDE / 工具
+.claude/
+.codebuddy/
+.workbuddy/
+
+# 系统文件
+nul
+Thumbs.db
+.DS_Store
+
+# 环境变量（含敏感信息）
+.env

@@ -129,7 +129,7 @@ Werkzeug scrypt 密码哈希（$\ge 8$ 位 + 至少两类字符）；SQLAlchemy 
 
 \subsubsection{数据完整性}
 
-外键级联删除按业务语义分三级——CASCADE（application/proposal/midterm/thesis/score 跟随 student 删除）、SET NULL（student 的 major\_id/class\_id/supervisor\_id 置空）、RESTRICT（有学生选题的教师禁止删除）。10 个 UNIQUE 键 + 4 个 CHECK 约束（含 deadline 开始时间 $\le$ 结束时间）。选题审核使用 \texttt{SELECT ... FOR UPDATE} 行级锁防超选。
+外键级联删除按业务语义分三级——CASCADE（application/proposal/midterm/thesis/score 跟随 student 删除）、SET NULL（student 的 major\_id/class\_id/supervisor\_id 置空）、RESTRICT（有学生选题的教师禁止删除）。10 个 UNIQUE 键 + 4 个 CHECK 约束。选题审核使用 \texttt{SELECT ... FOR UPDATE} 行级锁防超选。
 
 \subsubsection{性能需求}
 
@@ -214,7 +214,7 @@ M:N 关系必须拆分为中间表，中间表需附带业务属性。以下从�
 \end{longtable}
 }
 
-\textbf{教师多重角色}：同一教师实体通过不同外键承担三种角色——指导教师（通过学生表 supervisor\_id）、评阅教师（通过论文表 reviewer\_id）、答辩委员（通过教师答辩关联表及其中 role 字段），不为此三类角色单独建表。
+\textbf{教师多重角色关系的实现}：同一教师实体通过不同外键承担三种角色——指导教师（通过学生表 supervisor\_id）、评阅教师（通过论文表 reviewer\_id）、答辩委员（通过教师答辩关联表及其中 role 字段），不为此三类角色单独建表。
 
 \subsubsection{ER 图}
 
@@ -227,7 +227,7 @@ M:N 关系必须拆分为中间表，中间表需附带业务属性。以下从�
 
 ER 图中的“答辩评分明细”是由答辩安排、教师、学生三方共同参与的复合实体——每条记录对应某位答辩委员对某位学生的独立评分和评语，委员打分的平均值即为答辩成绩，由 score\_view 视图通过子查询 \texttt{AVG(dsd.score)} 实时计算，符合 BCNF。系统辅助实体（notification、deadline、grade\_appeal、operation\_log）均通过外键与核心实体关联，完整 DDL 见附录 \ref{app:ddl}。
 
-由于系统实体和关系数较多，ER图可能比较复杂，报告附上的ER图如果看不清的话，在最终提交的代码中附有高清的ER图大图。
+由于系统实体和关系数较多，ER图可能比较复杂，报告附上的ER图如果看不清的话，在最终提交的文件中附有可放大的ER图大图。
 \newpage
 
 % ============================================================
@@ -237,7 +237,7 @@ ER 图中的“答辩评分明细”是由答辩安排、教师、学生三方�
 
 \subsection{数据库选型与总表清单}
 
-采用 \textbf{MySQL 8.x + InnoDB 引擎 + utf8mb4 字符集}。选型理由：MySQL 8.x 支持 CTE、窗口函数和原生 JSON 类型，满足操作日志的 JSON 存储需求；InnoDB 提供行级锁、外键约束和事务支持，是选题审核中 \texttt{SELECT ... FOR UPDATE} 行级锁和原子事务的基础；utf8mb4 完整支持 Unicode（含 emoji），避免 utf8mb3 无法存储生僻汉字的问题。后端通过 \textbf{Flask-SQLAlchemy ORM + PyMySQL} 驱动连接（ORM 模型定义于 \texttt{backend/models.py}，连接池配置于 \texttt{backend/config.py:23--27}：基准连接数 10、最大溢出 20、预 PING 验证开启）。
+采用 \textbf{MySQL 8.x + InnoDB 引擎 + utf8mb4 字符集}。选型理由：MySQL 8.x 支持 CTE、窗口函数和原生 JSON 类型，满足操作日志的 JSON 存储需求，也是我们课程学习的主要SQL；InnoDB 提供行级锁、外键约束和事务支持，是选题审核中 \texttt{SELECT ... FOR UPDATE} 行级锁和原子事务的基础；utf8mb4 完整支持 Unicode（含 emoji），避免 utf8mb3 无法存储生僻汉字的问题。后端通过 \textbf{Flask-SQLAlchemy ORM + PyMySQL} 驱动连接。
 
 {\small
 \begin{longtable}{p{0.6cm} p{4.2cm} p{4cm} p{6.5cm}}
@@ -272,41 +272,43 @@ V1 & \texttt{score\_view} & 成绩视图 & 计算视图（BCNF） \\
 
 \subsection{核心表设计要点}
 
-\subsubsection{用户与权限模块（表 1--5）}
+以下按模块简述各表的设计意图与关键约束。完整字段定义见附录 \ref{app:ddl}，ORM 模型文件路径见附录 \ref{app:files}。
 
-\textbf{admin（管理员表）}：INT 自增主键，account UNIQUE，role ENUM（\texttt{super\_admin} / \texttt{admin}）。系统初始化写入一条超管记录（admin\_id=1），不可删除。仅超管可创建/删除管理员账号和变更权限。ORM 模型定义于 \texttt{backend/models.py:22--33}。
+\subsubsection{用户与权限模块}
 
-\textbf{teacher（教师表）}：CHAR(8) 工号主键（如 T0001），email UNIQUE，is\_active 逻辑删除字段（TINYINT(1)，默认 1）。同一教师实体在业务中担任多重角色——通过 student.supervisor\_id（指导）、thesis.reviewer\_id（评阅）、teacher\_defense（答辩委员）三条外键路径区分，不单独建表。此外还有 proposal.teacher\_id（开题审阅）和 midterm\_check.teacher\_id（中期检查）两处引用，合计被 6 张表的外键引用。ORM 模型定义于 \texttt{backend/models.py:37--64}。
+\textbf{管理员表}以自增整数为主键，登录账号唯一，角色分为超级管理员和普通管理员两级。系统初始化写入一条超管记录且不可删除，仅超管可管理其他管理员账号。
 
-\textbf{student（学生表）}：CHAR(12) 学号主键，password\_hash 为 NULL 表示管理员预创建但学生尚未激活。三个外键——major\_id（→ major，SET NULL）、class\_id（→ class\_info，SET NULL）、supervisor\_id（→ teacher，SET NULL），删除关联实体时置空而非连带删除。activation\_code\_hash 存储激活码的 scrypt 哈希，激活成功后清空。ORM 模型定义于 \texttt{backend/models.py:98--148}。
+\textbf{教师表}以 8 位工号为主键，邮箱唯一约束，设启用状态字段实现逻辑删除。同一教师实体通过五条外键路径承担多重角色——分别作为指导教师、开题审阅教师、中期检查教师、论文评阅教师和答辩委员，不为此三类角色单独建表，通过外键列和答辩关联表中的角色字段区分。
 
-\textbf{major / class\_info（专业/班级字典表）}：major 以 major\_name UNIQUE 约束；class\_info 以 (class\_name, major\_id) 联合 UNIQUE，外键 ON DELETE CASCADE——删除专业时级联删除其下所有班级，对应学生的 major\_id 和 class\_id 则 SET NULL。ORM 模型定义于 \texttt{backend/models.py:68--94}。
+\textbf{学生表}以 12 位学号为主键，密码哈希为空表示管理员预创建但尚未激活。三个外键分别关联专业、班级和指导教师，删除关联实体时均置空而非连带删除。激活码以哈希形式存储，激活成功后清空。
 
-\subsubsection{毕设流程模块（表 6--15）}
+\textbf{专业表与班级表}构成一对多关系——专业名唯一，班级名在同一专业内唯一，删除专业时级联删除其下所有班级，关联学生的专业和班级字段则自动置空。
 
-\textbf{topic（课题表）}：INT 自增主键，teacher\_id FK（RESTRICT，有课题的教师禁止删除），status 为 4 态 ENUM——待审核（教师提交后、管理员审核前）、已发布（管理员审核通过、对学生可见）、未通过（管理员拒绝）、已完结（名额已满）。quota 字段（TINYINT，默认 1）控制选题名额上限。type 为课题类型 ENUM（应用型/研究型/设计型/工程型/其他）。ORM 模型定义于 \texttt{backend/models.py:142--173}。
+\subsubsection{毕设流程模块}
 
-\textbf{application（选题申请表，M:N 中间表）}：INT 自增主键，UNIQUE(student\_id, topic\_id) 防止重复申请。附带业务属性 apply\_time（DEFAULT CURRENT\_TIMESTAMP）、status（3 态 ENUM：待确认/已通过/已拒绝）、reason（VARCHAR(255)，拒绝时填写原因）。审核通过时触发三表联动——更新 application.status + student.supervisor\_id + topic（行级锁检查 quota）。ORM 模型定义于 \texttt{backend/models.py:177--208}。
+\textbf{课题表}以自增整数为主键，外键关联发布教师，含类型和名额字段。状态分为待审核、已发布、未通过和已完结四态——教师提交后进入待审核，管理员通过后变为已发布并对学生可见，名额已满时自动完结。
 
-\textbf{proposal（开题报告表）}：student\_id UNIQUE 实现 1:1，teacher\_id FK（SET NULL），status 为 3 态 ENUM（待审核/通过/退回），含 file\_path（VARCHAR(500)）存储上传文件路径和 comment（TEXT）存储教师批注。ORM 模型定义于 \texttt{backend/models.py:212--236}。
+\textbf{选题申请表}是学生与课题之间多对多关系的中间表，联合唯一约束防止重复申请。附带申请时间和三态审核结果，通过时触发三表联动——更新申请状态、建立指导关系、检查名额是否已满。
 
-\textbf{midterm\_check（中期检查表）}：与 student 1:N（允许多次检查，如整改后复查），结论 3 态 ENUM（通过/需整改/不通过），含 progress\_desc、problems 两个 TEXT 字段和可选附件 file\_path。ORM 模型定义于 \texttt{backend/models.py:239--258}。
+\textbf{开题报告表}与学生一对一，含文件路径和教师批注字段，审核状态为待审核、通过或退回。
 
-\textbf{thesis（论文成果表）}：student\_id UNIQUE 实现 1:1，reviewer\_id FK（→ teacher，SET NULL）为管理员分配的评阅教师，含 file\_path、repo\_url（代码仓库）、abstract（摘要）。ORM 模型定义于 \texttt{backend/models.py:261--282}。
+\textbf{中期检查表}与学生一对多，允许多次检查。结论分为通过、需整改和不通过三态，可选上传附件。
 
-\textbf{score + score\_view（成绩表与视图）}：score 表 student\_id UNIQUE 实现 1:1，仅存储 2 项分项成绩（supervisor\_score、reviewer\_score，DECIMAL(5,2) CHECK 0--100）和 3 项评语（supervisor\_comment、reviewer\_comment、defense\_comment，均为 TEXT）。\textbf{BCNF 设计}：答辩成绩不在 score 表中存储，而是新增 defense\_score\_detail 表让每位答辩委员独立打分，score\_view 视图通过子查询 \texttt{AVG(dsd.score)} 实时计算答辩成绩、加权最终成绩（30\%:30\%:40\%）和等级（优秀 $\ge 90$ / 良好 $\ge 80$ / 中等 $\ge 70$ / 及格 $\ge 60$ / 不及格），消除传递函数依赖。ORM 模型定义于 \texttt{backend/models.py:303--349}，视图 DDL 见附录 \ref{app:ddl}。
+\textbf{论文成果表}与学生一对一，含文件路径、代码仓库链接和摘要字段。评阅教师由管理员分配，通过外键关联。
 
-\textbf{defense\_arrangement + 三张关联表}：defense\_arrangement（答辩安排表）含 defense\_time（DATETIME）、location（VARCHAR(200)）、group\_no（TINYINT）。student\_defense（纯关联 M:N 中间表，联合主键）。teacher\_defense（M:N 中间表，附 role ENUM：主席/委员/秘书）。defense\_score\_detail（答辩评分明细表）——每位答辩委员对每位学生一条评分记录，UNIQUE(arrangement\_id, teacher\_id, student\_id) 保证一人一条，score DECIMAL(5,2) CHECK 0--100，含 comment 评语。ORM 模型定义于 \texttt{backend/models.py:285--301, 352--401}。
+\textbf{成绩表}与学生一对一，仅存储指导教师评分和评阅教师评分两项分项成绩及对应评语，均受范围约束。答辩成绩不在本表中存储——另设答辩评分明细表让每位答辩委员独立打分，通过成绩视图实时计算委员平均分作为答辩成绩，并加权算出最终成绩和等级。这一设计消除了传递函数依赖，符合 BCNF，详见第 \ref{fig:er} 节 ER 图分析及第六章数据完整性保障体系。
 
-\subsubsection{系统辅助模块（表 16--19）}
+\textbf{答辩安排及关联表}共四张：答辩安排表记录时间、地点和组号；学生答辩关联表为纯关联中间表；教师答辩关联表附带角色字段，区分主席、委员和秘书；答辩评分明细表记录每位委员对每位学生的独立打分和评语，联合唯一约束保证一人一条。
 
-\textbf{notification（通知表）}：BIGINT 自增主键，recipient 格式 \texttt{student:xxx / teacher:xxx / admin:xxx}，17 种通知类型（如 application\_new、application\_approved、proposal\_reviewed 等），is\_read 标记已读状态，联合索引 (recipient, is\_read, created\_at) 加速未读查询。ORM 模型定义于 \texttt{backend/models.py:404--424}。
+\subsubsection{系统辅助模块}
 
-\textbf{deadline（截止日期表）}：UNIQUE(phase, academic\_year) 保证每学年每阶段一条记录，phase 为选题/开题/中期/论文/答辩五阶段。前端在截止日期窗口外自动禁用操作按钮。ORM 模型定义于 \texttt{backend/models.py:427--444}。
+\textbf{通知表}记录 17 种流程通知，接收者以角色加标识的格式存储，联合索引加速未读查询。
 
-\textbf{grade\_appeal（成绩申诉表）}：关联 student\_id（FK CASCADE）和 score\_id（FK CASCADE），status 3 态 ENUM（待处理/已受理/已驳回），管理员处理后填写 response 和 handled\_by。ORM 模型定义于 \texttt{backend/models.py:447--466}。
+\textbf{截止日期表}按阶段和学年联合唯一，覆盖选题、开题、中期、论文和答辩五个阶段。前端在窗口外自动禁用操作按钮。
 
-\textbf{operation\_log（操作日志表）}：BIGINT 自增主键，detail 为 MySQL 原生 JSON 类型（自动校验格式、压缩存储）。三个单列索引——operator\_id（按操作者筛选）、action（按动作类型筛选）、created\_at（按时间范围筛选）。应用层通过 \texttt{routes/\_\_init\_\_.py} 的 \texttt{audit\_log()} 函数写入，数据库层通过 16 个 AFTER 触发器自动写入。ORM 模型定义于 \texttt{backend/models.py:469--488}。
+\textbf{成绩申诉表}关联学生和成绩，状态分为待处理、已受理和已驳回，管理员处理后填写回复内容。
+
+\textbf{操作日志表}以自增长整数为主键，详情字段使用原生 JSON 类型自动校验和压缩存储。三个单列索引分别支持按操作者、动作类型和时间范围筛选。应用层通过审计函数写入，数据库层通过触发器自动写入，双层互补，详见附录 \ref{app:triggers}。
 
 \subsection{关键字段设计说明}
 
@@ -314,7 +316,7 @@ V1 & \texttt{score\_view} & 成绩视图 & 计算视图（BCNF） \\
 
 \subsection{索引设计策略}
 
-系统共建立 13 个显式二级索引（建表语句见附录 \ref{app:ddl}），遵循三条设计原则：
+系统共建立 13 个显式二级索引（建表语句见附录 \ref{app:ddl}），遵循三条启发式设计原则：
 
 \textbf{原则一：外键必建索引}。以下 7 个外键列建有索引，加速 JOIN 和级联操作——student(supervisor\_id)、student(major\_id)、student(class\_id)、application(student\_id)、application(topic\_id)、application(apply\_time)、thesis(reviewer\_id)。不建外键索引时，每次级联删除或 JOIN 查询都会导致全表扫描。
 
@@ -349,9 +351,9 @@ V1 & \texttt{score\_view} & 成绩视图 & 计算视图（BCNF） \\
 
 \subsection{技术选型}
 
-项目初期曾使用 \textbf{Streamlit} 快速搭建前端原型。Streamlit 是 Python 生态的纯 Python Web 框架，通过脚本式编程即可生成界面，无需编写 HTML/CSS/JavaScript，适合数据应用快速验证。然而在实际使用中发现其响应延迟严重——主要原因是每次用户操作（点击按钮、切换 Tab、输入文本）都会触发完整的 Python 脚本重新执行，产生一次完整的 WebSocket 往返：浏览器发送事件 → Python 后端重跑全部代码 → 生成新的页面 HTML → 回传浏览器替换整个 DOM。当页面包含多个 API 请求或数据处理步骤时，这种「全量重跑」模式导致单次交互延迟可达数秒，完全无法满足本系统 30+ 个 Tab 页面的频繁切换需求。
+项目初期曾使用 \textbf{Streamlit} 快速搭建前端原型。Streamlit 是 Python 生态的纯 Python Web 框架，通过脚本式编程即可生成界面，无需编写 HTML/CSS/JavaScript，适合数据应用快速验证。然而在实际使用中发现其响应延迟严重——主要原因是每次用户操作（点击按钮、切换 Tab、输入文本）都会触发完整的 Python 脚本重新执行，产生一次完整的 WebSocket 往返：浏览器发送事件 → Python 后端重跑全部代码 → 生成新的页面 HTML → 回传浏览器替换整个 DOM。当页面包含多个 API 请求或数据处理步骤时，这种全量加载模式导致单次交互延迟可达数秒甚至十几秒，无法满足本系统大量 Tab 页面的频繁切换需求。
 
-因此，项目最终改用 \textbf{React 18 + TypeScript + Vite 7}。Vite 基于 ESBuild 实现毫秒级冷启动和热模块替换（HMR），React 的虚拟 DOM 和组件化架构仅更新变化部分而非整个页面，用户操作响应时间降至数十毫秒，大幅提升了交互流畅度。
+因此，项目最终改用 \textbf{React 18 + TypeScript + Vite 7}作为前端架构。Vite 基于 ESBuild 实现毫秒级冷启动和热模块替换（HMR），React 的虚拟 DOM 和组件化架构仅更新变化部分而非整个页面，用户操作响应时间降至毫秒级别，大幅提升了交互流畅度。
 
 \begin{itemize}[leftmargin=*]
   \item \textbf{框架}：React 18 + TypeScript + Vite 7（ESBuild 冷启动 + HMR）
@@ -397,14 +399,14 @@ frontend-react/src/
 \subsection{额外设计}
 
 \begin{itemize}[leftmargin=*]
-  \item \textbf{暗色模式}：Tailwind \texttt{dark:} 变体 + next-themes，Sun/Moon 切换按钮，16 个文件适配
-  \item \textbf{首次引导}：\texttt{OnboardingGuide.tsx} 半透明遮罩 + 高亮气泡，8 步引导，localStorage 持久化；关闭后顶部导航栏保留「使用指南」按钮可随时重看
-  \item \textbf{数据可视化}：Recharts 实现选题饼图、成绩柱状图、教师工作量 TOP10，6 个统计卡片支持钻取
-  \item \textbf{文件处理}：单文件 FormData 上传 + 魔术字节校验；批量导入四步向导（模板下载→上传→openpyxl 逐行解析→成功/失败计数）；PDF 新标签页预览
-  \item \textbf{表单校验}：react-hook-form + Zod（完整示例见附录 \ref{app:code}），submit 全量 + onBlur 即时反馈；密码强度 5 段进度条实时计算
-  \item \textbf{操作反馈}：useData 三态（Spinner/Skeleton/Error+Retry）；Sonner Toast（含 toast.promise()）；ErrorBoundary 防白屏；通知铃铛 30s 轮询
-  \item \textbf{二次确认}：所有不可逆操作弹出 AlertDialog——列出级联影响 +「此操作不可恢复」警告 + 取消/确认双按钮不对称设计
-  \item \textbf{分页/搜索/筛选}：后端分页 + 前端 useMemo 实时过滤 + 后端 ?q= LIKE + 组合筛选
+  \item \textbf{暗色模式}：基于 Tailwind CSS 的 \texttt{dark:} 变体与 next-themes 的 ThemeProvider 实现。所有组件颜色使用语义化类名（如 \texttt{bg-white dark:bg-gray-900}），切换时仅需修改根元素的 class 属性，无需逐组件操作。导航栏右上角提供 Sun/Moon 图标按钮，偏好通过 localStorage 持久化，全局 16 个文件全部适配。
+  \item \textbf{首次引导}：OnboardingGuide 组件在检测到用户首次登录时渲染半透明遮罩层，将当前步骤的目标区域高亮并弹出提示气泡。学生端和教师端各 8 步，每步可跳过或前后导航。关闭后顶部导航栏保留「使用指南」按钮可随时重看，无需清除浏览器缓存。
+  \item \textbf{数据可视化}：Dashboard 使用 Recharts 图表库——课题类型分布用饼图五色区分，学生阶段完成情况用柱状图展示漏斗转化，教师工作量用横向柱状图展示 TOP10 排名。6 个渐变色统计卡片支持点击钻取明细，卡片右上角附带 5 类 Excel 导出快捷入口。
+  \item \textbf{文件处理}：单文件上传使用 FormData 提交，后端对 PDF、DOCX 等格式进行魔术字节校验防止伪造扩展名，限制 50 MB。批量导入学生或教师时提供四步向导——动态生成 CSV 模板供下载、上传文件并前端校验后缀名与大小、后端 openpyxl 逐行解析并校验字段合法性、返回成功与失败计数及逐行错误原因。论文 PDF 支持点击在新标签页使用浏览器内置查看器预览。
+  \item \textbf{表单校验}：react-hook-form 采用非受控模式减少重渲染，Zod 定义 TypeScript-first 的校验规则，submit 时全量校验配合 onBlur 即时反馈。以修改密码弹窗为例（完整代码见附录 \ref{app:code}），新密码需至少 8 位且包含大小写字母和数字，确认密码需与之一致。密码强度指示器以 5 段进度条实时反映复杂度。
+  \item \textbf{操作反馈}：数据加载使用 useData Hook 封装的 loading、error、data 三态——加载中展示 Spinner 或 Skeleton 骨架屏，加载失败展示错误提示与重试按钮。所有增删改操作通过 Sonner Toast 提供即时反馈，关键操作支持 toast.promise 模式自动跟踪 Promise 状态。ErrorBoundary 组件捕获 React 渲染树中的未处理异常，显示友好提示而非白屏。通知铃铛每 30 秒轮询未读数，红点标记配合 Popover 展示列表。
+  \item \textbf{二次确认}：所有不可逆操作——删除用户、删除课题、删除答辩场次、权限变更、申诉驳回等——均弹出 AlertDialog 确认对话框。对话框中列出级联影响说明和「此操作不可恢复」警告，取消按钮弱化样式、确认按钮红色破坏性样式，形成不对称视觉引导。
+  \item \textbf{分页、搜索与筛选}：用户列表采用后端分页，支持每页 20、50 或 100 条，前端使用 Pagination 组件展示页码导航。课题列表使用前端 useMemo 实时过滤，按课题名、简介或教师名模糊匹配。用户管理支持后端模糊搜索，筛选条件通过下拉框链式组合。
 \end{itemize}
 
 \newpage
@@ -431,6 +433,19 @@ DAO & SQLAlchemy ORM + Query & \texttt{Model.query.filter(...).paginate(...)} �
 \end{longtable}
 
 \textbf{应用工厂模式}（\texttt{app.py:78 create\_app()}）：配置与实例解耦，依次挂载 db.init → CORS 白名单 → JWT → Limiter → 14 个蓝图 → 请求日志钩子（\texttt{before/after\_request} → 全局异常捕获（\texttt{@app.errorhandler(Exception)} → 健康检查。日志 \texttt{TimedRotatingFileHandler} 每日滚动保留 14 天。
+\subsection{ORM 机制：从 Python 对象到数据库记录}
+
+系统使用 Flask-SQLAlchemy 作为对象关系映射框架，核心模块 \texttt{backend/models.py}（约 540 行）定义了 19 个 Python 类，每个类通过继承 \texttt{db.Model} 与 MySQL 中的一张表一一对应。
+
+\textbf{表映射}：类的 \texttt{\_\_tablename\_\_} 属性指定对应的数据库表名，类的每个 \texttt{db.Column()} 属性映射为表中的一个字段。列类型直接对应 MySQL 数据类型——\texttt{db.Integer} 映射 INT、\texttt{db.String(12)} 映射 CHAR(12) 或 VARCHAR(12)、\texttt{db.DateTime} 映射 DATETIME、\texttt{db.Text} 映射 TEXT。列的 \texttt{primary\_key}、\texttt{unique}、\texttt{nullable}、\texttt{default} 等参数直接生成对应的 DDL 约束。
+
+\textbf{关系映射}：表之间的外键通过 \texttt{db.ForeignKey()} 声明，ORM 进一步提供 \texttt{db.relationship()} 在 Python 对象层面建立双向关联。例如 Topic 模型中，\texttt{teacher\_id = db.Column(db.String(8), db.ForeignKey("teacher.teacher\_id"))} 声明了外键列，而 \texttt{teacher = db.relationship("Teacher", back\_populates="topics")} 则使得通过 \texttt{topic.teacher.name} 即可直接访问关联教师的姓名，无需手动编写 JOIN 查询。\texttt{back\_populates} 参数在关联的两端建立双向引用，保证对象图的完整性。
+
+\textbf{查询构建}：SQLAlchemy 提供了链式调用的查询接口——\texttt{Model.query} 为查询起点，\texttt{.filter()} 和 \texttt{.filter\_by()} 添加 WHERE 条件，\texttt{.order\_by()} 指定排序，\texttt{.paginate(page, per\_page)} 实现分页并自动计算总数，\texttt{.first()} 或 \texttt{.all()} 执行查询并返回结果。所有过滤条件通过 PyMySQL 的参数绑定传递（\texttt{\%s} 占位符），用户输入作为数据值而非 SQL 代码片段，从机制上杜绝 SQL 注入。
+
+\textbf{序列化}：每个 ORM 模型均实现 \texttt{to\_dict()} 方法，将 Python 对象转换为可 JSON 序列化的字典。该方法通过 \texttt{relationship} 访问关联对象，将外键 ID 替换为人类可读的名称（如 \texttt{teacher\_name}、\texttt{student\_name}），路由函数调用 \texttt{jsonify(obj.to\_dict())} 即可将数据库记录以友好的 JSON 格式返回给前端。
+
+\textbf{事务管理}：Flask-SQLAlchemy 默认为每个 HTTP 请求开启一个数据库事务。路由函数中对 ORM 对象的所有修改（add、delete、修改属性）在调用 \texttt{db.session.commit()} 时原子提交——要么全部写入数据库，要么全部回滚。若路由函数抛出未捕获异常，\texttt{teardown\_request} 钩子自动执行 rollback，保证异常情况下数据一致性。
 
 \subsection{路由蓝图模块划分}
 
@@ -469,7 +484,7 @@ RESTful 风格：GET=查询、POST=创建（201）、PUT=全量更新、PATCH=�
 
 \textbf{站内通知}（Trigger 模式）：8 个业务模块在关键事件处主动调用 \texttt{send\_notification()}（如选题提交→通知教师、审核通过→通知学生、答辩安排→通知师生）。通知写入与业务操作在同一事务中，保证一致性。
 
-\textbf{数据库交互}：典型流程——\texttt{@jwt\_required() → \_identity() → request.get\_json() → Query.filter().paginate() → to\_dict() → jsonify() → db.session.commit()}。多表原子操作使用显式事务 + \texttt{flush()} 确保顺序 + \texttt{with\_for\_update()} 行级锁。
+\textbf{数据库交互}：典型流程：\texttt{@jwt\_required() → \_identity() → request.get\_json() → Query.filter().paginate() → to\_dict() → jsonify() → db.session.commit()}。多表原子操作使用显式事务 + \texttt{flush()} 确保顺序 + \texttt{with\_for\_update()} 行级锁。
 
 \newpage
 
@@ -912,117 +927,113 @@ RESTful 风格：GET=查询、POST=创建（201）、PUT=全量更新、PATCH=�
 % ============================================================
 \section{系统内部设计与代码架构}
 
-本章从代码层面剖析系统的分层架构，以「学生提交选题申请」的完整链路为例，展示一次页面点击如何穿越前端组件、API 通信层、Flask 路由、ORM 模型、最终抵达 MySQL 数据库，以及响应如何逐层返回、驱动界面刷新。
+这一章介绍系统的代码组织方式，然后用一个具体的例子说明从用户点击按钮到数据库写入数据、再到界面更新，整个过程中代码是如何逐层传递数据的。
 
-\subsection{整体架构：一条请求的完整路径}
+\subsection{代码分层}
 
-系统采用前后端分离的 B/S 架构，一次增删改操作从上到下穿越以下层次，响应再逆向返回：
+系统分成前端和后端两个独立进程，通过 HTTP 通信。一次请求经过以下几层，响应沿原路返回：
 
 \begin{itemize}[leftmargin=*]
-  \item \textbf{UI 事件层}（\texttt{App.tsx → *Page.tsx → *Tab.tsx}）：用户点击按钮，触发事件处理函数，数据以 JavaScript 基本类型存在。
-  \item \textbf{状态与数据层}（\texttt{useData Hook + AuthContext}）：管理 loading/error/data 三态，持有 JWT 身份信息，提供 2 分钟内存缓存。
-  \item \textbf{API 通信层}（\texttt{lib/api.ts}）：统一的 \texttt{\_req<T>()} 泛型函数，完成 JWT 注入、10 秒超时控制、JSON/FormData 切换、错误统一抛出。
-  \item \textbf{Flask 中间件链}（\texttt{app.py}）：\texttt{before\_request} 钩子注入 \texttt{@operator\_id} 供触发器使用 → \texttt{@jwt\_required()} 验证 token → 蓝图路由按 URL 分发。
-  \item \textbf{路由函数}（\texttt{routes/*.py}）：\texttt{\_identity()} 解析 JWT → \texttt{\_require\_role()} 角色校验 → 请求体提取参数 → 业务校验 → ORM 对象操作 → \texttt{db.session.commit()} 原子提交。
-  \item \textbf{ORM → MySQL}（\texttt{models.py → PyMySQL → MySQL}）：SQLAlchemy 将 Python 对象操作翻译为参数化 SQL，PyMySQL 通过 \texttt{\%s} 占位符绑定传参执行；MySQL 触发器在数据变更后自动追加审计日志。
+  \item \textbf{UI 事件层}：用户在页面上的各种操作——点击按钮、提交表单——触发对应的事件处理函数。这些函数写在 \texttt{App.tsx}、\texttt{*Page.tsx} 和各 Tab 组件中，参数是 JavaScript 基本类型。
+  \item \textbf{状态与数据层}：\texttt{useData} Hook 管理数据的加载、错误和结果三种状态，\texttt{AuthContext} 持有当前用户的 JWT 和身份信息。两个模块都放在 \texttt{lib/} 目录下，所有页面组件通过它们获取和缓存数据。
+  \item \textbf{API 通信层}：\texttt{lib/api.ts} 中的 \texttt{\_req<T>()} 函数封装了 fetch 调用。它从 \texttt{sessionStorage} 取出 JWT 放入 Authorization 头，设了 10 秒超时，根据参数类型自动切换 JSON 和 FormData 两种请求体格式，响应码大于等于 400 时抛出 ApiError 供上层捕获。
+  \item \textbf{Flask 中间件链}：请求到达后端后，依次经过 \texttt{before\_request}（设置 MySQL 会话变量供触发器使用）、\texttt{@jwt\_required()}（校验 token）、蓝图路由匹配，然后进入对应的路由函数。响应离开时经过 \texttt{after\_request}（记录日志）和全局异常处理器。
+  \item \textbf{路由函数}：每个路由函数先调用 \texttt{\_identity()} 从 JWT 中取出角色和用户标识，再用 \texttt{\_require\_role()} 检查权限。通过后提取请求参数、执行业务校验、操作 ORM 对象，最后 \texttt{db.session.commit()} 提交。
+  \item \textbf{ORM 到 MySQL}：SQLAlchemy 把对 Python 对象的修改翻译成参数化 SQL，PyMySQL 把用户输入作为参数值绑定执行。数据变更后，MySQL 触发器自动向操作日志表写入审计记录。
 \end{itemize}
 
-\subsection{前端架构：从组件树到 HTTP 请求}
+\subsection{前端如何组织代码}
 
 \subsubsection{路由分发与身份管理}
 
-\texttt{App.tsx} 的组件树为 \texttt{ThemeProvider → ErrorBoundary → AuthProvider → AppRouter}。\texttt{AppRouter} 通过 \texttt{useAuth()} 读取当前用户：\texttt{user} 为 null 渲染 \texttt{<LoginPage />}，否则按 \texttt{user.role} 分发至对应角色页面。Token 存储在 \texttt{sessionStorage} 实现 Tab 级隔离。AuthContext 在页面刷新时调用 \texttt{GET /auth/me} 校验 token——若账号被停用（\texttt{is\_active=0}），自动清除 token 并退回登录页。
+\texttt{App.tsx} 的组件嵌套顺序是 ThemeProvider → ErrorBoundary → AuthProvider → AppRouter。AppRouter 从 AuthContext 取出当前用户：没有用户时渲染登录页，有用户时按角色字段分别渲染学生、教师或管理员页面。Token 放在 \texttt{sessionStorage} 里，同一浏览器打开多个标签页时可以登录不同账号而不互相干扰。AuthContext 在页面刷新时调一次 \texttt{GET /auth/me} 确认 token 仍有效——如果账号已被管理员停用，后端返回错误，前端清除 token 回到登录页。
 
 \subsubsection{Tab 保活与数据缓存}
 
-角色页面（如 \texttt{StudentPage.tsx}）定义 TABS 数组（9 个 Tab），使用 \texttt{useKeepAlive} Hook 而非条件渲染：首次访问某 Tab 时挂载组件，之后用 CSS \texttt{hidden} 隐藏而非卸载。切换 Tab 时组件状态和 \texttt{useData} 缓存的数据不丢失，避免重复请求。\texttt{useData<T>(fetcher, deps, cacheKey)} Hook 进一步提供 2 分钟内存缓存——同一 API 在缓存周期内不重复请求。
+角色页面（比如 StudentPage）定义了一个 TABS 数组，用 \texttt{useKeepAlive} Hook 控制渲染而非简单的条件判断。首次进入某个 Tab 时挂载对应组件，之后切到其他 Tab 时用 CSS hidden 隐藏而不是卸载，这样切回来时不需要重新请求数据。\texttt{useData<T>(fetcher, deps, cacheKey)} 在此基础上又加了一层内存缓存，默认 2 分钟，同一个 API 在缓存期内不重复请求。
 
-\subsubsection{API 通信层：\_req<T>() 泛型封装}
+\subsubsection{API 通信层}
 
-\texttt{lib/api.ts} 是前端与后端通信的唯一通道，核心函数 \texttt{\_req<T>(method, path, body, isForm)}（完整代码见附录 \ref{app:code}）完成五项职责：从 \texttt{sessionStorage} 取出 JWT 注入 Authorization 头、设置 10 秒 AbortController 超时、JSON/FormData 自动切换、响应 $\ge 400$ 时抛出 \texttt{ApiError}、返回类型安全的泛型 \texttt{Promise<T>}。各业务 API 是对其的一行封装，如 \texttt{applyTopic(topicId) → \_req("POST", "/applications", \{topic\_id\})}。
+\texttt{lib/api.ts} 里定义了一个泛型函数 \texttt{\_req<T>(method, path, body, isForm)}（完整代码见附录 \ref{app:code}），所有业务 API 函数都是对它的封装，比如 \texttt{applyTopic(topicId)} 内部只有一行：\texttt{\_req(“POST”, “/applications”, \{topic\_id: topicId\})}。这样所有请求的 JWT 注入、超时处理和错误格式都集中在一处，改一个地方就能影响全部接口。
 
-\subsection{后端架构：从 HTTP 请求到数据库写入}
+\subsection{后端如何组织代码}
 
-\subsubsection{应用工厂与中间件链}
+\subsubsection{应用工厂与中间件}
 
-\texttt{app.py} 使用应用工厂模式（\texttt{create\_app()}），按顺序挂载：\texttt{db.init\_app} → CORS 白名单 → JWTManager → Limiter（200 次/分钟）→ 注册 14 个蓝图至 \texttt{/api} 前缀。每个请求到达后依次经过：(1) \texttt{before\_request}——用 JWT 解析身份，执行 \texttt{SET @operator\_id} 供触发器使用；(2) \texttt{@jwt\_required()}——验证 Bearer token；(3) 蓝图路由分发；(4) \texttt{after\_request}——记录请求方法、路径、状态码和耗时；(5) \texttt{@app.errorhandler(Exception)}——数据库异常返回友好提示，不泄露表名/SQL。
+\texttt{app.py} 里的 \texttt{create\_app()} 函数按固定顺序初始化各组件：创建 Flask 实例 → 加载配置 → 初始化数据库连接 → 配置 CORS 白名单 → 初始化 JWT 管理器 → 初始化速率限制器 → 注册 14 个蓝图到 \texttt{/api} 前缀下。每个请求经历的处理顺序是：\texttt{before\_request} 用 JWT 解析出操作者身份，执行 \texttt{SET @operator\_id} 写入 MySQL 会话变量；\texttt{@jwt\_required()} 验证 Bearer token；蓝图按 URL 把请求分发给对应的路由函数；\texttt{after\_request} 记录请求方法、路径、状态码和耗时；如果路由函数抛出异常，\texttt{@app.errorhandler(Exception)} 统一捕获，数据库异常返回友好提示而不暴露表名和 SQL。
 
 \subsubsection{共享工具函数}
 
-所有路由模块从 \texttt{routes/\_\_init\_\_.py} 导入工具函数（完整代码见附录 \ref{app:code}）：\texttt{\_identity()} 从 JWT 解析 \texttt{\{role, id\}}；\texttt{\_require\_role(*roles)} 检查角色白名单；\texttt{\_require\_super\_admin()} 验证超管权限（admin\_id==1 始终为超管）；\texttt{audit\_log()} 写入操作日志（不主动 commit，由调用方事务统一提交）。
+所有路由模块从 \texttt{routes/\_\_init\_\_.py} 导入四个函数（完整代码见附录 \ref{app:code}）：\texttt{\_identity()} 从 JWT 中解析出 \texttt{\{role, id\}} 字典；\texttt{\_require\_role(*roles)} 判断当前用户是否在指定的角色列表中；\texttt{\_require\_super\_admin()} 额外检查超管权限；\texttt{audit\_log()} 构造一条操作日志记录加入当前事务，不单独提交。
 
-\subsection{全链路实例一：学生提交选题申请}
+\subsection{全链路实例：学生提交选题申请}
 
-以下以「学生点击课题卡片上的『申请此课题』按钮」为起点，完整追踪一次增删改操作从浏览器到数据库再返回的全过程。
+下面以学生申请课题为例，从按钮点击一路跟到数据库写入。
 
-\subsubsection{第 1 步：从按钮点击到 API 调用}
+\subsubsection{按钮点击到 API 调用}
 
-学生在 \texttt{TopicSelection.tsx} 浏览课题列表，每张卡片右侧按钮的 \texttt{onClick} 绑定到 \texttt{handleApply(topicId)}——该函数调用 \texttt{applyTopic(topicId)}，成功后弹出 Toast 并刷新列表，失败则展示错误信息。\texttt{applyTopic()} 内部调用 \texttt{\_req("POST", "/applications", \{topic\_id: topicId\})}，此时数据形态为 JavaScript 对象 → \texttt{JSON.stringify} → HTTP Body 字符串。
+学生在课题列表页（TopicSelection.tsx）看到已发布的课题，点击卡片上的「申请此课题」按钮。按钮的 onClick 绑定了 \texttt{handleApply(topicId)}。这个函数调用 \texttt{api.ts} 中的 \texttt{applyTopic(topicId)}，后者又调用 \texttt{\_req(“POST”, “/applications”, \{topic\_id: topicId\})}。此时 \texttt{\{topic\_id: 5\}} 被 JSON.stringify 转成字符串，放入 HTTP 请求体。
 
-\subsubsection{第 2 步：HTTP 请求到达 Flask}
+\subsubsection{请求到达 Flask}
 
-请求经 Vite 代理转发至 \texttt{http://localhost:5000/api/applications}。Flask 的 \texttt{before\_request} 钩子首先执行：从 Authorization 头解码 JWT，提取 \texttt{\{"role": "student", "id": "2021000101"\}}，执行 \texttt{SET @operator\_id = 'student:2021000101'}。随后 \texttt{@jwt\_required()} 装饰器验证 token 签名与过期时间。验证通过后，URL \texttt{/api/applications} 匹配到 \texttt{apps\_bp} 蓝图的 POST 路由，调用 \texttt{create\_application()} 函数。
+请求经 Vite 开发服务器代理转发到 Flask。\texttt{before\_request} 钩子先从 Authorization 头解码 JWT，得到 \texttt{\{“role”: “student”, “id”: “2021000101”\}}，执行 \texttt{SET @operator\_id = 'student:2021000101'} 供后续触发器使用。\texttt{@jwt\_required()} 装饰器验证签名和过期时间。URL \texttt{/api/applications} 匹配到 apps\_bp 蓝图的 POST 路由，进入 \texttt{create\_application()} 函数。
 
-\subsubsection{第 3 步：路由函数的四层业务校验}
+\subsubsection{路由函数的业务校验}
 
-\texttt{applications.py:23 create\_application()}（完整代码见附录 \ref{app:code}）首先调用 \texttt{\_identity()} 获取身份，校验角色为 student，然后从请求体提取 \texttt{topic\_id}，执行四层业务校验：(1) 是否已有进行中的申请；(2) 是否已申请该课题且未被拒绝；(3) 课题是否处于「已发布」状态；(4) 是否已有通过的选题（每名学生最多一个）。任一校验失败即返回 409/400。
+\texttt{create\_application()}（完整代码见附录 \ref{app:code}）做了四步检查：学生是否已经有待确认或已通过的申请；是否已经申请过这个课题且未被拒绝；课题当前状态是否为「已发布」；学生是否已经有通过了的选题。任何一步不通过就返回 409 或 400。全部通过后创建 Application 对象，\texttt{db.session.add()} 标记为待插入，\texttt{db.session.flush()} 立即同步以获得自增主键并使关联属性可用，然后调用 \texttt{send\_notification()} 给教师发通知，最后 \texttt{db.session.commit()} 提交。通知和申请记录在同一个事务里提交，不会出现记录写入了但通知没发出去的情况。
 
-校验全部通过后，创建 Application 对象、\texttt{db.session.add()}、\texttt{db.session.flush()}（立即同步以获取自增主键并使 relationship 关联属性可用）、调用 \texttt{send\_notification()} 通知教师、最后 \texttt{db.session.commit()} 原子提交。\textbf{关键细节}：通知写入与申请记录在同一 \texttt{commit()} 中——保证不会出现「申请已创建但教师未收到通知」的不一致状态。
+\subsubsection{ORM 生成 SQL}
 
-\subsubsection{第 4 步：ORM 翻译 SQL → MySQL 执行}
+\texttt{db.session.commit()} 执行时，SQLAlchemy 遍历所有待处理的 Python 对象，生成参数化 SQL：
 
-\texttt{db.session.add(app)} 使 SQLAlchemy 将 Application 对象标记为「待插入」。\texttt{db.session.commit()} 时，SQLAlchemy 的 unit of work 机制遍历所有待处理对象，生成参数化 SQL：
-
-\begin{lstlisting}[language=SQL, caption={SQLAlchemy 自动生成的等价 SQL}]
+\begin{lstlisting}[language=SQL, caption={SQLAlchemy 生成的等价 SQL}]
 INSERT INTO application (student_id, topic_id, apply_time, status)
 VALUES (%s, %s, NOW(), %s);
--- PyMySQL 绑定: ('2021000101', 5, '待确认')
+-- PyMySQL 绑定参数: ('2021000101', 5, '待确认')
 \end{lstlisting}
 
-所有查询条件同样使用参数绑定（\texttt{\%s} 占位符），用户输入（学号、课题 ID 等）作为数据值传递，永远不可能被解释为 SQL 代码片段，从根本上杜绝了 SQL 注入。
+所有查询条件同样走参数绑定，用户的输入作为数据值传递，不会被当作 SQL 代码执行。
 
-\subsubsection{第 5 步：响应返回与前端刷新}
+\subsubsection{响应返回与界面刷新}
 
-MySQL 返回 affected rows → SQLAlchemy 确认 → \texttt{db.session.commit()} 正常返回 → 路由函数调用 \texttt{jsonify(app.to\_dict())} 将 ORM 对象序列化为 JSON 并设置 HTTP 状态码 201：
+MySQL 返回写入成功 → SQLAlchemy 确认 → \texttt{db.session.commit()} 正常返回 → 路由函数调用 \texttt{jsonify(app.to\_dict())} 把 ORM 对象转成 JSON，状态码设为 201：
 
-\begin{lstlisting}[language=Python, caption={to\_dict() 返回的 JSON 示例}]
-{"app_id": 42, "student_id": "2021000101", "topic_id": 5,
- "topic_title": "基于深度学习的图像识别研究", "status": "待确认",
- "apply_time": "2026-07-04T10:30:00", "reason": null,
- "student_name": "张三", "teacher_name": "李教授"}
+\begin{lstlisting}[language=Python, caption={to\_dict() 返回的 JSON}]
+{“app_id”: 42, “student_id”: “2021000101”, “topic_id”: 5,
+ “topic_title”: “...”, “status”: “待确认”,
+ “apply_time”: “2026-07-04T10:30:00”, “student_name”: “张三”,
+ “teacher_name”: “李教授”}
 \end{lstlisting}
 
-前端 \texttt{\_req()} 收到响应：\texttt{res.ok === true}，解析 JSON 返回给 \texttt{applyTopic()} → \texttt{handleApply()} 收到返回值 → \texttt{toast.success("申请已提交")} → \texttt{apps.refresh()} 触发 \texttt{useData} 重新调用 \texttt{getApplications()} → React 状态更新 → 组件重渲染 → 按钮文本从「申请此课题」变为「审核中」（灰色不可点击）。
+前端 \texttt{\_req()} 收到 201 响应，\texttt{res.ok} 为 true，解析 JSON 返回给 \texttt{applyTopic()} → \texttt{handleApply()} 拿到返回值 → toast 弹出「申请已提交」→ \texttt{apps.refresh()} 触发 useData 重新拉取申请列表 → React 更新状态 → 组件重渲染 → 按钮文字从「申请此课题」变成「审核中」并置灰。
 
-\subsection{数据完整性保障体系}
+\subsection{数据完整性设计}
 
-\subsubsection{事务与并发控制}
+\subsubsection{选题审核中的事务与行级锁}
 
-选题审核（\texttt{applications.py:49 review\_application()}，完整代码见附录 \ref{app:code}）是系统中最复杂的事务操作。当教师审核通过时，一次操作同时修改三张表——更新 application.status、更新 student.supervisor\_id（建立指导关系）、若学生尚无成绩记录则 INSERT Score、若名额已满则更新 topic.status 为「已完结」——全部包裹在单一 \texttt{db.session.commit()} 中原子提交。Flask-SQLAlchemy 的请求级事务确保这组操作要么全部成功，要么全部回滚，杜绝「申请已通过但指导关系未建立」的半完成状态。
+审核通过的操作在 \texttt{applications.py} 的 \texttt{review\_application()} 函数中完成（完整代码见附录 \ref{app:code}）。一次通过要改三张表：把 \texttt{application.status} 改为「已通过」、把 \texttt{student.supervisor\_id} 设为课题的发布教师、如果学生还没有成绩记录就插入一条 Score。全部改完调一次 \texttt{db.session.commit()}，要么全成功要么全回滚。
 
-\textbf{行级锁防超选}：第 65 行 \texttt{with\_for\_update()} 在 SELECT 查询 topic 行时附加 \texttt{FOR UPDATE} 子句，MySQL 对该行加排他锁。设课题 quota=2 且已通过 1 人，两教师同时审批：事务 A 持锁→读到通过人数 $1 < 2$→执行通过→commit 释放锁；事务 B 等待后重读，发现已达 quota，正确拒绝。若不加此锁，两人都读到 $1 < 2$，均执行通过，最终 3 人通过、超出名额。此外系统还修复了 \texttt{\_next\_admin\_id()} 的 TOCTOU 竞态（改为 \texttt{AUTO\_INCREMENT} 由 MySQL 原子分配），以及通过 \texttt{defense\_score\_detail} 的 UNIQUE 约束从数据库层杜绝委员重复打分。
+第 65 行对 topic 表用了 \texttt{with\_for\_update()}，这会在 SELECT 时加排他锁。课题名额为 2、已有 1 人通过时，两个教师同时审批最后两个学生：先拿到锁的事务正常检查名额、通过、提交；后者等锁释放后重读，发现名额已满，拒绝通过。不加这个锁的话两人都读到还有名额，就会超选。
 
+此外，管理员 ID 最初用 \texttt{\_next\_admin\_id()} 先查最大值再加一，并发时可能重复，后来改成了数据库 \texttt{AUTO\_INCREMENT} 由 MySQL 原子分配。答辩评分明细表的 UNIQUE 约束从数据库层面防止委员对同一学生重复打分。
 
-\subsubsection{BCNF 范式演进：defense\_score 的三次设计迭代}
+\subsubsection{成绩表的三次重构}
 
-成绩表的设计经历了三次重构，最终收敛到 BCNF。最初，score 表直接存储 defender\_score、final\_score 和 grade 三个字段，存在两重传递函数依赖——\texttt{\{supervisor\_score, reviewer\_score, defense\_score\} → final\_score → grade}，左侧三项分数不是超键，违反 BCNF（事实上由于出现了传递函数依赖，这个表甚至不满足3NF）；且 defender\_score 由多位答辩委员打分的平均值决定，每次有委员评分都需回写 \texttt{defense\_score = AVG(...)}，带来更新异常。
+成绩表的设计改了三次。最初在 score 表里直接存 defense\_score、final\_score 和 grade 三个字段。final\_score 和 grade 都由前三项分数计算得出，存在传递函数依赖，不满足 3NF。而且 defense\_score 是多个委员打分的平均值，每次有新委员打分都要回写一次。
 
-第一次改进引入了 defender\_score\_detail 表，让每位答辩委员独立打分，通过 UNIQUE 约束 (arrangement\_id, teacher\_id, student\_id) 保证一人一条记录，但此时 defender\_score 仍作为冗余列保留在 score 表中，需通过 \texttt{\_recalc\_defense\_score()} 函数回写。
+第一次改动增加了 defense\_score\_detail 表，每位委员独立打分存一条记录，UNIQUE 约束保证一人一条。但 defense\_score 仍然留在 score 表里，需要通过 \texttt{\_recalc\_defense\_score()} 函数手动回写平均值。
 
-第二次改进彻底修正了这一问题——从 score 表中完全移除 defender\_score 列及其 CHECK 约束，改为在 score\_view 视图中通过子查询 \texttt{AVG(dsd.score)} 实时计算（见附录 \ref{app:ddl}）；ORM 层同步将 Score 模型的 defender\_score Column 替换为 Python 方法 \texttt{defense\_score(self)}，同样实时查询 defender\_score\_detail 取平均值，所有引用处（admin.py 统计、exports.py 导出、前端成绩展示）统一改为调用方法。最终 score 表仅保留 2 项分项成绩和 3 项评语共 5 个业务字段，final\_score 和 grade 全部在视图中计算，任何委员评分更新后下次查询自动获得最新值，完全消除冗余和更新异常，符合 BCNF。
+第二次改动从 score 表完全删掉了 defense\_score 列和它的 CHECK 约束，改为在 score\_view 视图里用子查询 \texttt{AVG(dsd.score)} 实时算（见附录 \ref{app:ddl}）。ORM 层把原来的 Column 换成了 Python 方法 \texttt{defense\_score(self)}，同样查 defense\_score\_detail 取平均。所有引用处——admin.py 里的统计、exports.py 里的导出、前端的成绩展示——全部改成调方法。现在 score 表只有 supervisor\_score、reviewer\_score 两项分项成绩和三行评语，final\_score 和 grade 都在视图里计算，任何委员评分更新后下次查询自动反映，不存在冗余数据。
 
+\subsubsection{外键策略与逻辑删除}
 
-\subsubsection{级联策略与逻辑删除}
+外键的删除策略按业务需要分了三类：学生下面的申请、开题报告、中期检查、论文、成绩跟着学生一起删；学生的专业、班级、指导教师删了以后对应外键置空，不影响学生记录；有未完结课题的教师禁止删除。用户表额外加了 is\_active 字段，管理员点停用只是把这个字段设成 0，数据全部保留，需要时可以重新启用。真正需要物理删除的场景很少，删除前会先调用接口查询级联影响，确认后再执行。
 
-外键的 ON DELETE 策略按业务语义分三类：(1) \textbf{CASCADE}——application、proposal、midterm、thesis、score 跟随 student 删除，保证引用完整性；(2) \textbf{SET NULL}——student 的 major\_id、class\_id、supervisor\_id 在关联被删时置空而非连带删除；(3) \textbf{RESTRICT}——有选题的 teacher 禁止删除。在此之上叠加逻辑删除（\texttt{is\_active} 字段），日常管理需求中 90\% 的「删除」实际是停用而非物理删除，数据可追溯、可恢复。
+\subsubsection{参数化查询与 N+1 问题}
 
-\subsubsection{SQL 注入防护与时区处理}
+全系统所有 SQL 都通过 ORM 的参数绑定执行，没有字符串拼接。唯一一条原生 SQL 是健康检查的 \texttt{SELECT 1}，不接收外部输入。时间字段统一用 DATETIME 而非 TIMESTAMP，避免 MySQL 的时区自动转换。
 
-全系统使用 SQLAlchemy ORM 参数化查询（\texttt{\%s} 占位符），PyMySQL 将用户输入作为数据值绑定——永远不可能被解释为 SQL 代码片段。唯一原生 SQL 是 \texttt{SELECT 1} 健康检查，无外部输入。代码审查中严禁任何形式的 f-string 拼接 SQL。时间类型统一使用 DATETIME（非 TIMESTAMP）避免 MySQL 时区自动转换，ORM 使用 \texttt{datetime.utcnow} 生成 UTC 时间，前端直接渲染 ISO 8601 格式字符串。
-
-\subsubsection{N+1 查询优化}
-
-\texttt{to\_dict()} 中访问未预加载的 relationship 会触发额外 SELECT——例如列表查询中每条 Application 记录单独查 student 和 topic 表。解决方案：列表接口使用 \texttt{joinedload()} 预加载常用关联（如 \texttt{Application.query.options(joinedload(Application.student), joinedload(Application.topic))}），将 1+N 次查询合并为 1 次 JOIN。延迟加载仅在单条详情接口中保留使用。此外连接池配置 \texttt{POOL\_PRE\_PING=True} 防止 MySQL 默认 8 小时超时导致的 BrokenPipeError。
+\texttt{to\_dict()} 里访问未预加载的 relationship 会触发额外的 SELECT。比如列表查询 Application 时，每条记录单独查一次 student 和 topic，1 次列表查询变成 1+N 次。解决方法是在列表接口用 \texttt{joinedload()} 预加载常用关联，把多次查询合并成一次 JOIN。延迟加载只在单条详情接口里保留。连接池加了 \texttt{POOL\_PRE\_PING=True}，每次使用连接前先 ping 一下，防止 MySQL 默认 8 小时超时后连接断开。
 
 \section{总结与展望}
 
@@ -1030,38 +1041,57 @@ MySQL 返回 affected rows → SQLAlchemy 确认 → \texttt{db.session.commit()
 
 本系统围绕毕业设计全生命周期管理，完成了需求分析→ER 图→数据库设计→前后端开发→安全加固的完整流程。27 项功能性需求全部实现（87 个 API），19 张表符合 BCNF/4NF（score 表移除 defense\_score 列，答辩成绩由 defense\_score\_detail 的 AVG 实时计算），外键级联策略按业务语义分级，五层安全防护（scrypt + CORS + 魔术字节 + 防枚举 + 异常保护）全部落地。
 
+
 \subsection{待改进方向}
 
-\begin{longtable}{p{2.8cm} p{6cm} p{6.7cm}}
-\toprule
-\textbf{领域} & \textbf{当前局限} & \textbf{改进方向} \\
-\midrule
-缓存 & 无缓存，所有查询直达 MySQL & Redis 缓存热点数据（课题列表、成绩），降低读负载 60\%+ \\
-全文搜索 & 课题搜索用 LIKE \%\% 全表扫描 & Elasticsearch 或 MySQL FULLTEXT，支持中文分词 \\
-消息队列 & 通知同步写入拖慢主流程 & Redis Pub/Sub 或 RabbitMQ 异步消费 \\
-文件存储 & 本地 uploads/ 目录无法扩展 & 接入 OSS/S3，前端预签名 URL 直传 \\
-API 文档 & 无自动化文档 & Flask-RESTX/Swagger 从注释自动生成 \\
-测试 & 无自动化测试 & pytest + pytest-flask-sqlalchemy 覆盖核心逻辑 \\
-CI/CD & 无持续集成 & GitHub Actions：提交自动 lint+测试+部署 \\
-\bottomrule
-\end{longtable}
+\textbf{缓存功能}。目前所有查询直接访问 MySQL，数据库连接数随并发用户数线性增长。对于课题列表、专业班级字典、Dashboard 统计数据这类高频读取且变更不频繁的数据，引入 Redis 缓存后读负载可降低六成以上，响应延迟也能从数十毫秒降至毫秒级。本系统未实现缓存主要是受课程实验环境限制——开发机仅运行单实例 Flask，数据库和应用在同一台机器上，缓存带来的收益在单用户场景下并不明显，但作为生产部署前的准备，缓存层是应当优先补齐的环节。
 
-\subsection{项目文件清单}
+\textbf{自动化测试}。当前系统全部依赖手工测试——部署后登录各角色账号、逐个功能点操作、观察界面和数据库变化是否正确。在频繁修改代码的迭代过程中，这种方式效率很低，且改了一个模块后不容易发现其他模块是否被影响。理想情况下应为每个路由函数编写单元测试（pytest + pytest-flask-sqlalchemy），为核心业务流程（选题、审核、成绩计算）编写集成测试，提交代码前自动运行。课程项目中未引入测试框架，一方面是开发周期紧张，另一方面是测试数据的构造和清理需要额外设计，在数据库频繁变更表结构的早期阶段维护测试用例的成本较高。
 
-\begin{longtable}{p{6cm} p{9.5cm}}
-\toprule
-\textbf{文件/目录} & \textbf{说明} \\
-\midrule
-\texttt{sql/schema.sql} & 完整建表（19 表 + 1 视图 + 16 触发器 + 索引 + 初始数据） \\
-\texttt{backend/app.py}（167 行） & Flask 入口，应用工厂 + 中间件挂载 \\
-\texttt{backend/config.py} & 数据库/JWT/连接池/限流配置 \\
-\texttt{backend/models.py}（~540 行） & 19 个 ORM 模型 + to\_dict() + defense\_score() 实时计算 \\
-\texttt{backend/routes/}（14 文件） & 87 个 API 接口 \\
-\texttt{frontend-react/src/lib/api.ts} & API 客户端，\_req<T>() 封装 \\
-\texttt{frontend-react/src/pages/} & 学生 8 Tab + 教师 7 Tab + 管理员 11 Tab \\
-\texttt{requirements.txt} & Python 依赖清单 \\
-\bottomrule
-\end{longtable}
+\textbf{文件存储}。当前上传的开题报告和论文文件存储在项目目录下的 \texttt{uploads/} 文件夹中，文件路径直接写入数据库。这种方式在单机部署时没有问题，但应用部署到多台服务器时，用户上传到机器 A 的文件在机器 B 上无法访问。生产环境通常会接入对象存储服务，前端通过预签名 URL 直接上传到云存储，后端只记录文件地址。由于课程项目提交时只需在本地运行演示，本地文件存储已满足要求，故未引入外部存储服务。
+
+\textbf{消息队列}。目前通知写入与业务操作在同一个数据库事务中同步完成——比如学生提交选题申请后，通知教师的 INSERT 语句和申请记录的 INSERT 在同一个 commit 中执行。这种方式保证了数据一致性，但当通知量增大或未来需要扩展通知渠道（邮件、短信）时，同步写入会拖慢主流程的响应时间。合理的做法是将通知发送解耦为异步任务，业务操作提交后向消息队列投递一条消息，由独立的消费者进程处理。课程项目的并发量有限，同步写入不影响使用，故保持现有方案。未来如果部署到多用户环境，引入 Redis Pub/Sub 或者 RabbitMQ 是自然的升级方向。
+
+\textbf{全文搜索}。当前课题搜索使用 SQL 的 \texttt{LIKE \%keyword\%} 匹配，这种写法在课题数量较小时够用，但无法利用索引，数据量大后会全表扫描。更合理的方案是使用 MySQL 内置的全文索引或者接入 Elasticsearch，对课题名称和描述建立倒排索引，支持中文分词和相关性排序。由于课程项目的示例数据规模（数十条课题）不足以触发性能瓶颈，这部分暂未实现。
+
+\subsection{感想与收获}
+
+从刚开始的ER图设计和SQL编写，到和AI斗智斗勇编写前后端，再到验收后的二次需求分析和大面积重构，我在这项任务上投入了大量的时间和精力。这项作业可以说是我本学期投入最多的一个项目（另一个是深度学习的炒股），当然，收获也是最多的。
+
+\subsubsection{VibeCoding的局限}
+
+今年的作业很大方地对同学们网开一面，允许大量地使用 Vibe Coding（虽然token不报销）。LLM是一个强大的工具，能够帮我们完成99\%以上的任务，但是它并不万能。
+
+其一，当下主流的 Coding Agent 上下文受限仍然比较明显。对于一个动辄几万甚至几十万行代码的项目，模型很难一次性读入所有的函数、类、接口，以至于很多时候做出的更改结果都是让浏览器整个白屏。当然，对于人类来说想要一次性记住几十几百个文件中每一行的细节也是不太可能的，我们只能利用好报错信息，并不断地DEBUG。
+
+其二，AI极度依赖人类的事先规划。编程之前对于自己的项目规划越细致越成体系，AI接收到的指令也就越“傻瓜”，执行起来也相对容易。目前的Coding Agent普遍加装了Plan Mode，但是AI做出的Planning同样是基于AI自己所能够生成的内容，而根据我个人的开发经验，大多数AI事实上并不擅长独立地做一些商业级别的项目，整个项目的方向盘仍然需要由程序员来牢牢掌握。
+
+还有就是AI不可避免地会犯错，而且会犯非常低级的错误，比如某些括号没封住，比如某些函数写少参数，比如只修改后端不修改前端导致后端改了以后一点用没有。
+
+\subsubsection{需求分析——“能跑”和“能用”}
+
+ER图的第一版是我手绘的，非常粗糙，只有10张表。后来我用了ProcessOn制作了第二版的ER图，这也是验收时的数据库结构对应的ER图。由于答辩给分没有处理好，这两张ER图不符合我们要求的3NF。验收后我再次重构了表结构，让系统达到了BCNF，表的总数也达到了快20张。
+
+前面的版本能跑吗？能跑。能通过验收吗？还算顺利。但是呢？当一个学生真正地登录这个页面，就会发现各种大大小小的问题：日期混乱、格式混乱，甚至只要知道学号就能直接激活账号（也就是说某些坏心眼的同学能够靠自动化程序批量控制所有未激活同学的密码）。
+
+在正常的产品开发流程中，需求分析可以说是最最重要的一环，也是我以程序员视角看待项目时经常会忽视的一环。诚然，我们Vibe出来的玩意轻轻松松就能做到“能跑”，但是和“能用”还差了十万八千里。没有需求分析，没有实地测试，没有用户反馈和迭代，一个程序永远无法成为产品。
+
+\subsubsection{消失的测试人员}
+
+项目全程只有我一个开发人员，但也意味着没有专门的测试人员——如果我写代码时没测，就没人会测。初期我只测了一些非常简单的功能，比如是否能正常上传数据，是否每个组件都能正常显示。但是这与我们实际的情景相差甚远。
+
+专职的测试人员通常会有一套完整的针对数据库类型项目的测试流程，包括从生产环境进行数据采样、基础功能测试、各种极端的安全性和性能测试等，这些正是我们的项目中所欠缺的——没有生产环境，我只能使用AI来生成大量的数据，不过质量意外的还不错。当然，对于其他同学某些天马行空的项目来说，这些步骤可能会变得更复杂。
+
+回到正题，今年的大作业只有单人行动，这也意味着所有同学都需要全栈开发，而测试这一环恰恰是最耗时耗力，且AI难以完全代劳的——你永远不知道哪里会出BUG。
+
+\subsubsection{“草台班子”}
+
+很多时候我们会说很多学校编的网站非常草台班子，但是自己上手的时候一般会比学校更草台班子。当然这很大程度上受限于同学们的时间精力、编程水平等，但是在完成这个项目以后，我应该不会再说学校的网站建的不好了，因为交给我我大概率也弄不好。
+
+\subsubsection{致谢}
+写到最后，感谢黄振亚老师和四位助教。我能感受到黄老师和助教们工作都是充满热情的，这正是我认为一个良好的课堂所必需也是最急需的东西。
+
+也感谢各位群友在我半夜写代码时陪我水群。
 
 \newpage
 \appendix
@@ -1069,56 +1099,117 @@ CI/CD & 无持续集成 & GitHub Actions：提交自动 lint+测试+部署 \\
 \section{项目文件清单}
 \label{app:files}
 
-以下列出项目中与数据库设计和代码架构直接相关的核心文件及其路径。
+以下按目录分组列出项目核心文件。每组首行标注根路径，组内文件名省略该前缀。
+
+\subsection{sql/}
 
 {\small
-\begin{longtable}{p{7cm} p{8.5cm}}
+\begin{longtable}{p{4.5cm} p{11cm}}
 \toprule
-\textbf{文件路径} & \textbf{说明} \\
+\textbf{文件} & \textbf{说明} \\
 \midrule
-\texttt{sql/schema.sql} & 完整建表脚本（19 表 + 1 视图 + 16 触发器 + 13 索引 + 初始超管数据）\\
-\texttt{sql/sample\_data.sql} & 示例数据（含 4 个答辩组、13 条评分明细）\\
-\texttt{sql/drop.sql} & 删表脚本（反向操作）\\
+\texttt{schema.sql} & 完整建表脚本（19 表 + 1 视图 + 16 触发器 + 13 索引 + 初始超管数据）\\
+\texttt{sample\_data.sql} & 示例数据（含 4 个答辩组、13 条评分明细）\\
+\texttt{drop.sql} & 删表脚本 \\
+\bottomrule
+\end{longtable}
+}
+
+\subsection{backend/ —— Flask 应用根目录}
+
+{\small
+\begin{longtable}{p{4.5cm} p{11cm}}
+\toprule
+\textbf{文件} & \textbf{说明} \\
 \midrule
-\texttt{backend/app.py}（167 行） & Flask 应用入口，\texttt{create\_app()} 应用工厂，中间件挂载，请求钩子 \\
-\texttt{backend/config.py} & 数据库/JWT/连接池/限流/文件上传配置 \\
-\texttt{backend/models.py}（$\sim$540 行） & 19 个 ORM 模型 + \texttt{to\_dict()} + \texttt{defense\_score()} 实时计算方法 \\
-\texttt{backend/routes/\_\_init\_\_.py} & 共享工具函数（\texttt{\_identity / \_require\_role / \_require\_super\_admin / audit\_log}）\\
-\texttt{backend/routes/auth.py} & 认证路由（登录/激活/密码修改/个人信息）\\
-\texttt{backend/routes/admin.py}（1200+ 行） & 管理员路由（用户 CRUD/批量导入/统计/进度/日志）\\
-\texttt{backend/routes/topics.py} & 课题管理路由 \\
-\texttt{backend/routes/applications.py} & 选题申请路由（4 层校验 + 三表联动 + 行级锁）\\
-\texttt{backend/routes/proposals.py} & 开题报告路由（文件上传 + 审核批注）\\
-\texttt{backend/routes/midterm.py} & 中期检查路由（含学生姓名搜索）\\
-\texttt{backend/routes/thesis.py} & 论文路由（上传/下载/评阅教师分配）\\
-\texttt{backend/routes/scores.py} & 成绩路由（分项录入 + 委员独立答辩打分）\\
-\texttt{backend/routes/defense.py} & 答辩路由（CRUD + 随机抽签 + 组号自动计算）\\
-\texttt{backend/routes/notifications.py} & 通知路由（列表/未读数/已读 + \texttt{send\_notification()} 工具）\\
-\texttt{backend/routes/deadlines.py} & 截止日期路由 \\
-\texttt{backend/routes/exports.py} & Excel 导出路由（5 类）\\
-\texttt{backend/routes/appeals.py} & 申诉路由（提交 + 管理员处理）\\
-\texttt{backend/routes/misc.py} & 字典查询路由（专业/班级/教师）\\
+\texttt{app.py}（167 行） & 应用入口，\texttt{create\_app()} 工厂，中间件挂载，请求钩子 \\
+\texttt{config.py} & 数据库/JWT/连接池/限流/文件上传配置 \\
+\texttt{models.py}（$\sim$540 行） & 19 个 ORM 模型 + \texttt{to\_dict()} + \texttt{defense\_score()} 方法 \\
+\bottomrule
+\end{longtable}
+}
+
+\subsection{backend/routes/ —— 路由蓝图（14 文件）}
+
+{\small
+\begin{longtable}{p{4.5cm} p{11cm}}
+\toprule
+\textbf{文件} & \textbf{说明} \\
 \midrule
-\texttt{frontend-react/src/App.tsx} & 前端根组件（ThemeProvider→ErrorBoundary→AuthProvider→角色路由分发）\\
-\texttt{frontend-react/src/lib/api.ts} & API 客户端（\texttt{\_req<T>()} 泛型封装 + 全部业务 API 函数）\\
-\texttt{frontend-react/src/lib/auth.tsx} & AuthContext（sessionStorage token 隔离 + 登录/登出）\\
-\texttt{frontend-react/src/lib/hooks.ts} & useData（三态 Hook + 2min 缓存）+ useKeepAlive（Tab 保活）\\
-\texttt{frontend-react/src/types/index.ts} & TypeScript 类型定义 \\
-\texttt{frontend-react/src/pages/LoginPage.tsx} & 登录与激活页面 \\
-\texttt{frontend-react/src/pages/student/} & 学生端（9 个 Tab 组件）\\
-\texttt{frontend-react/src/pages/teacher/} & 教师端（9 个 Tab 组件）\\
-\texttt{frontend-react/src/pages/admin/} & 管理员端（13 个 Tab 组件）\\
-\texttt{frontend-react/src/components/layout/RoleLayout.tsx} & 统一页面框架（Tab 导航栏 + 顶栏）\\
-\texttt{frontend-react/src/components/NotificationBell.tsx} & 通知铃铛（30s 轮询 + Popover）\\
-\texttt{frontend-react/src/components/ImportDialog.tsx} & 批量导入对话框（四步向导）\\
-\texttt{frontend-react/src/components/OnboardingGuide.tsx} & 首次使用分步引导（8 步）\\
-\texttt{frontend-react/src/components/ChangePasswordDialog.tsx} & 修改密码弹窗（Zod 校验 + 强度指示器）\\
+\texttt{\_\_init\_\_.py} & 共享工具（\texttt{\_identity / \_require\_role / audit\_log}）\\
+\texttt{auth.py} & 登录、激活、密码修改、个人信息 \\
+\texttt{admin.py}（1200+ 行） & 用户 CRUD、批量导入、统计报表、进度总览、操作日志 \\
+\texttt{topics.py} & 课题 CRUD + 管理员审批 \\
+\texttt{applications.py} & 选题申请提交（4 层校验）+ 教师审核（三表联动 + 行级锁）\\
+\texttt{proposals.py} & 开题报告提交（文件上传）+ 教师审核批注 \\
+\texttt{midterm.py} & 中期检查填写（含附件 + 学生姓名搜索）\\
+\texttt{thesis.py} & 论文上传/下载 + 评阅教师分配（单条/批量自动）\\
+\texttt{scores.py} & 分项成绩录入 + 委员独立答辩打分 + 分组取平均 \\
+\texttt{defense.py} & 答辩安排 CRUD + 随机抽签 + 组号自动计算 \\
+\texttt{notifications.py} & 通知列表/未读数/已读 + \texttt{send\_notification()} \\
+\texttt{deadlines.py} & 截止日期 CRUD \\
+\texttt{exports.py} & 5 类 Excel 导出 \\
+\texttt{appeals.py} & 学生提交申诉 + 管理员受理/驳回 \\
+\texttt{misc.py} & 专业/班级/教师字典查询 \\
+\bottomrule
+\end{longtable}
+}
+
+\subsection{frontend-react/src/ —— 前端源码根目录}
+
+{\small
+\begin{longtable}{p{5cm} p{10.5cm}}
+\toprule
+\textbf{文件} & \textbf{说明} \\
+\midrule
+\texttt{App.tsx} & 根组件（ThemeProvider→ErrorBoundary→AuthProvider→角色路由分发）\\
+\texttt{lib/api.ts} & API 客户端，\texttt{\_req<T>()} 泛型封装 + 全部业务 API 函数 \\
+\texttt{lib/auth.tsx} & AuthContext（sessionStorage token 隔离）\\
+\texttt{lib/hooks.ts} & useData（三态 + 缓存）+ useKeepAlive（Tab 保活）\\
+\texttt{types/index.ts} & TypeScript 类型定义 \\
+\bottomrule
+\end{longtable}
+}
+
+\subsection{frontend-react/src/pages/ —— 页面组件}
+
+{\small
+\begin{longtable}{p{5cm} p{10.5cm}}
+\toprule
+\textbf{文件} & \textbf{说明} \\
+\midrule
+\texttt{LoginPage.tsx} & 登录与激活页面 \\
+\texttt{student/} & 学生端（9 个 Tab 组件）\\
+\texttt{teacher/} & 教师端（9 个 Tab 组件）\\
+\texttt{admin/} & 管理员端（13 个 Tab 组件）\\
+\bottomrule
+\end{longtable}
+}
+
+\subsection{frontend-react/src/components/ —— 共享组件}
+
+{\small
+\begin{longtable}{p{5cm} p{10.5cm}}
+\toprule
+\textbf{文件} & \textbf{说明} \\
+\midrule
+\texttt{layout/RoleLayout.tsx} & 统一页面框架（Tab 导航栏 + 顶栏）\\
+\texttt{NotificationBell.tsx} & 通知铃铛（30s 轮询 + Popover）\\
+\texttt{ImportDialog.tsx} & 批量导入对话框（四步向导）\\
+\texttt{OnboardingGuide.tsx} & 首次使用分步引导（8 步）\\
+\texttt{ChangePasswordDialog.tsx} & 修改密码弹窗（Zod 校验 + 强度指示器）\\
+\bottomrule
+\end{longtable}
+}
+
+\subsection{项目根目录文档}
+
+{\small
+\begin{longtable}{p{4.5cm} p{11cm}}
+\toprule
+\textbf{文件} & \textbf{说明} \\
 \midrule
 \texttt{requirements.txt} & Python 依赖清单 \\
-\texttt{demand.md} & 生产标准改进需求分析 \\
-\texttt{CHANGELOG.md} & 改进日志（Phase 1--4 + 答辩委员独立打分）\\
-\bottomrule
-\caption{项目核心文件清单及其路径与功能说明}
 \end{longtable}
 }
 
