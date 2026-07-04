@@ -68,12 +68,12 @@
 毕业设计由七个主要阶段构成，每阶段涉及的角色、数据表和路由文件如下：
 
 \begin{enumerate}[leftmargin=*]
-  \item \textbf{课题准备}：教师发布课题（\texttt{topic} 表，待审核）→ 管理员审批（已发布/未通过）
-  \item \textbf{双向选题}：学生浏览课题 → 提交申请（\texttt{application} 表）→ 教师审核（通过则自动更新 \texttt{student.supervisor\_id}，检查 quota 决定是否完结课题）
-  \item \textbf{开题报告}：学生提交（\texttt{proposal} 表）→ 导师审阅（通过/退回+批注）
-  \item \textbf{中期检查}：导师填写检查结论（\texttt{midterm\_check} 表：通过/需整改/不通过）
-  \item \textbf{论文撰写与评阅}：学生上传论文（\texttt{thesis} 表）→ 管理员分配评阅教师 → 导师+评阅教师分别打分（\texttt{score} 表）
-  \item \textbf{答辩}：管理员组建答辩小组（\texttt{defense\_arrangement} + \texttt{student\_defense} + \texttt{teacher\_defense}）→ 答辩委员打分
+  \item \textbf{课题准备}：教师发布课题→ 管理员审批
+  \item \textbf{双向选题}：学生浏览课题 → 提交申请 → 教师审核
+  \item \textbf{开题报告}：学生提交→ 导师审阅（通过/退回+批注）
+  \item \textbf{中期检查}：导师填写检查结论（通过/需整改/不通过）
+  \item \textbf{论文撰写与评阅}：学生上传论文→ 管理员分配评阅教师 → 导师+评阅教师分别打分
+  \item \textbf{答辩}：管理员组建答辩小组 → 答辩委员打分
   \item \textbf{成绩评定}：三项成绩（导师 30\% + 评阅 30\% + 答辩 40\%）全部就绪后，\texttt{score\_view} 视图自动计算总成绩和等级 → 学生可申诉
 \end{enumerate}
 
@@ -82,43 +82,43 @@
 \subsubsection{学生端（8 项）}
 
 \begin{enumerate}[leftmargin=*, label=\textbf{F-S\arabic*}]
-  \item \textbf{浏览课题并选题}：查看已发布课题（搜索+筛选），提交申请。\textit{前置：已登录且已激活。路由：\texttt{POST /api/applications}（applications.py:23）}
-  \item \textbf{查看申请历史}：查看申请记录及状态。\textit{路由：\texttt{GET /api/applications}}
-  \item \textbf{提交开题报告}：提交报告（含文件），查看审核状态。\textit{前置：已有已通过的选题。路由：\texttt{POST /api/proposals}}
-  \item \textbf{查看中期检查}：查看导师填写的检查结论。\textit{路由：\texttt{GET /api/midterm}}
-  \item \textbf{提交毕业论文}：上传论文、填写摘要和代码仓库。\textit{前置：已有指导教师。路由：\texttt{POST /api/thesis}}
-  \item \textbf{查看答辩安排}：查看答辩时间、地点、小组。\textit{路由：\texttt{GET /api/defense/my}}
-  \item \textbf{成绩查看与申诉}：查看三项成绩和等级，提交申诉。\textit{申诉前提：三项成绩均已录入。路由：\texttt{GET /api/scores/my}、\texttt{POST /api/appeals}}
-  \item \textbf{接收通知}：流程节点自动推送，支持分页和已读。\textit{路由：\texttt{GET /api/notifications}}
+  \item \textbf{浏览课题并选题}：查看已发布课题（搜索+筛选），提交申请。前置：已登录且已激活。
+  \item \textbf{查看申请历史}：查看申请记录及状态。
+  \item \textbf{提交开题报告}：提交报告（含文件），查看审核状态。前置：已有已通过的选题。
+  \item \textbf{查看中期检查}：查看导师填写的检查结论。
+  \item \textbf{提交毕业论文}：上传论文、填写摘要和代码仓库。前置：已有指导教师。
+  \item \textbf{查看答辩安排}：查看答辩时间、地点、小组。
+  \item \textbf{成绩查看与申诉}：查看三项成绩和等级，提交申诉。申诉前提：三项成绩均已录入。
+  \item \textbf{接收通知}：流程节点自动推送，支持分页和已读。
 \end{enumerate}
 
 \subsubsection{教师端（8 项）}
 
 \begin{enumerate}[leftmargin=*, label=\textbf{F-T\arabic*}]
-  \item \textbf{课题管理}：发布/编辑/删除课题。\textit{路由：\texttt{POST/PUT/DELETE /api/topics}}
-  \item \textbf{选题审核}：审批通过/拒绝。\textit{路由：\texttt{PUT /api/applications/<id>}（applications.py:49，含行级锁）}
-  \item \textbf{开题审核}：审阅并给出批注。\textit{路由：\texttt{PUT /api/proposals/<id>}}
-  \item \textbf{中期检查}：填写检查结论（可上传附件）。\textit{路由：\texttt{POST/PUT /api/midterm}}
-  \item \textbf{论文评阅}：查看论文、下载、录入评阅成绩。\textit{路由：\texttt{PUT /api/scores/<id>/reviewer}}
-  \item \textbf{成绩录入（导师）}：录入导师评分和评语。\textit{路由：\texttt{PUT /api/scores/<id>/supervisor}}
-  \item \textbf{查看答辩安排}：查看参与的答辩场次。\textit{路由：\texttt{GET /api/defense}}
-  \item \textbf{答辩评分录入}：按答辩组查看学生列表，每位委员独立打分和写评语，提交后不可修改，系统自动取平均。\textit{路由：\texttt{POST /api/scores/<sid>/defense/detail}、\texttt{GET /api/scores/defense/grouped}}
+  \item \textbf{课题管理}：发布/编辑/删除课题。
+  \item \textbf{选题审核}：审批通过/拒绝。
+  \item \textbf{开题审核}：审阅并给出批注。
+  \item \textbf{中期检查}：填写检查结论（可上传附件）。
+  \item \textbf{论文评阅}：查看论文、下载、录入评阅成绩。
+  \item \textbf{成绩录入（导师）}：录入导师评分和评语。
+  \item \textbf{查看答辩安排}：查看参与的答辩场次。
+  \item \textbf{答辩评分录入}：按答辩组查看学生列表，每位委员独立打分和写评语，提交后不可修改，系统自动取平均。
 \end{enumerate}
 
 \subsubsection{管理员端（11 项）}
 
 \begin{enumerate}[leftmargin=*, label=\textbf{F-A\arabic*}]
-  \item \textbf{数据总览}：统计卡片 + 选题饼图 + 成绩柱状图 + 教师工作量 TOP10。\textit{路由：\texttt{GET /api/admin/stats}}
-  \item \textbf{流程总览}：按专业/班级查看所有学生阶段进度。\textit{路由：\texttt{GET /api/admin/progress}}
-  \item \textbf{用户管理}：CRUD + 批量导入（CSV/XLSX）+ 启停账号（逻辑删除 \texttt{is\_active}）+ 分配导师。\textit{路由：\texttt{GET/POST/PUT/DELETE /api/admin/students, /teachers}}
-  \item \textbf{管理员权限管理}：创建/删除管理员、授予/收回超管。\textit{前置：必须 super\_admin。路由：\texttt{POST/DELETE /api/admin/admins}}
-  \item \textbf{专业班级}：维护 major 和 class\_info 字典。\textit{路由：\texttt{POST/PUT/DELETE /api/admin/majors, /classes}}
-  \item \textbf{课题审核}：通过→已发布 / 拒绝→未通过。\textit{路由：\texttt{PUT /api/topics/<id>/review}}
-  \item \textbf{答辩安排}：创建答辩场次、选择学生和委员（主席/委员/秘书）、随机抽签。\textit{路由：\texttt{POST/PUT/DELETE /api/defense}}
-  \item \textbf{成绩管理}：查看全量成绩（分页+筛选）、分配评阅教师。\textit{路由：\texttt{GET /api/scores}、\texttt{POST /api/thesis/assign-reviewer}}
-  \item \textbf{申诉处理}：受理/驳回+回复。\textit{路由：\texttt{PUT /api/appeals/<id>}}
-  \item \textbf{截止日期}：五个阶段起止时间，按学年区分。\textit{路由：\texttt{GET/POST/PUT /api/deadlines}}
-  \item \textbf{数据导出与操作日志}：5 类 Excel 导出 + 操作日志查询。\textit{路由：\texttt{GET /api/exports/*}、\texttt{GET /api/admin/logs}}
+  \item \textbf{数据总览}：统计卡片 + 选题饼图 + 成绩柱状图 + 教师工作量 TOP10。
+  \item \textbf{流程总览}：按专业/班级查看所有学生阶段进度。
+  \item \textbf{用户管理}：CRUD + 批量导入（CSV/XLSX）+ 启停账号（逻辑删除 \texttt{is\_active}）+ 分配导师。
+  \item \textbf{管理员权限管理}：创建/删除管理员、授予/收回超管。前置：必须 super\_admin。
+  \item \textbf{专业班级}：维护 major 和 class\_info 字典。
+  \item \textbf{课题审核}：通过→已发布 / 拒绝→未通过。
+  \item \textbf{答辩安排}：创建答辩场次、选择学生和委员（主席/委员/秘书）、随机抽签。
+  \item \textbf{成绩管理}：查看全量成绩（分页+筛选）、分配评阅教师。
+  \item \textbf{申诉处理}：受理/驳回+回复。
+  \item \textbf{截止日期}：五个阶段起止时间，按学年区分。
+  \item \textbf{数据导出与操作日志}：5 类 Excel 导出 + 操作日志查询。
 \end{enumerate}
 
 \subsection{非功能性需求}
@@ -219,53 +219,15 @@ M:N 关系必须拆分为中间表，中间表需附带业务属性。以下从�
 \subsubsection{ER 图}
 
 \begin{figure}[H]
-\centering
-\resizebox{\textwidth}{!}{
-\begin{tikzpicture}[
-  entity/.style={rectangle, draw=black, fill=blue!5, minimum width=2.2cm, minimum height=0.8cm, align=center, font=\small},
-  line/.style={draw=black, -stealth, thick}
-]
-  \node[entity] (teacher)  at (0,0)     {教师(Teacher)};
-  \node[entity] (student)  at (0,-3.5)  {学生(Student)};
-  \node[entity] (admin)    at (9,0)     {管理员(Admin)};
-  \node[entity] (major)    at (-3.5,-1)  {专业(Major)};
-  \node[entity] (class)    at (-3.5,-3)  {班级(Class)};
-  \node[entity] (topic)    at (3.5,0)    {课题(Topic)};
-  \node[entity] (apply)    at (3.5,-2.5) {选题申请\\Application};
-  \node[entity] (proposal) at (3.5,-4.5) {开题报告\\Proposal};
-  \node[entity] (midterm)  at (6,-4.5)   {中期检查\\Midterm};
-  \node[entity] (thesis)   at (6,-2)     {论文(Thesis)};
-  \node[entity] (defense)  at (9,-2.5)   {答辩安排\\Defense};
-  \node[entity] (score)    at (9,-4.5)   {成绩(Score)};
-  \node[entity] (dsd)     at (12,-2.5)  {答辩评分明细\\DefenseScoreDetail};
-
-  \draw[line] (major) -- (class) node[midway,right,font=\footnotesize] {1:N};
-  \draw[line] (class) -- (student) node[midway,left,font=\footnotesize] {1:N};
-  \draw[line] (teacher) -- (student) node[midway,right,font=\footnotesize] {指导 1:N};
-  \draw[line] (teacher) -- (topic) node[midway,above,font=\footnotesize] {发布 1:N};
-  \draw[line] (student) -- (apply) node[midway,right,font=\footnotesize] {N};
-  \draw[line] (apply) -- (topic) node[midway,above,font=\footnotesize] {1};
-  \draw[line] (student) -- (proposal) node[midway,right,font=\footnotesize] {1:1};
-  \draw[line] (student.east) to[out=0,in=180] (midterm.west) node[midway,above,font=\footnotesize] {1:N};
-  \draw[line] (student.east) to[out=0,in=180] (thesis.west) node[midway,above,font=\footnotesize] {1:1};
-  \draw[line] (teacher.south east) to[out=-30,in=90] (thesis.north) node[midway,right,font=\footnotesize] {评阅};
-  \draw[line] (student.east) to[out=20,in=200] (defense.west) node[midway,above left,font=\footnotesize] {M:N};
-  \draw[line] (teacher.east) to[out=-15,in=160] (defense.north) node[midway,above,font=\footnotesize] {M:N};
-  \draw[line] (student.east) to[out=0,in=180] (score.west) node[midway,above,font=\footnotesize] {1:1};
-  \draw[dashed, gray, thick] (admin.south west) to[out=200,in=10] (teacher.south);
-  \draw[dashed, gray, thick] (admin.south) to[out=270,in=0] (student.north east);
-  \draw[dashed, gray, thick] (admin.south east) to[out=300,in=80] (topic.east);
-  \draw[line] (defense.east) to[out=0,in=180] (dsd.west) node[midway,above,font=\footnotesize] {1:N};
-  \draw[line] (teacher.south east) to[out=-30,in=120] (dsd.north) node[midway,above,font=\footnotesize] {1:N};
-  \draw[line] (student.east) to[out=15,in=200] (dsd.south) node[midway,above,font=\footnotesize] {1:N};
-\end{tikzpicture}
-}
-\caption{系统核心 ER 图（虚线=管理员管理范围）。图中展示 13 个核心实体及其关系；辅助实体 notification、deadline、grade\_appeal、operation\_log 为独立表，通过外键与核心实体关联（如 grade\_appeal.student\_id → student），为保持图面清晰未在图中绘制。}
-\label{fig:er}
+    \centering
+    \includegraphics[width=1.05\linewidth]{ER图终极版.jpg}
+    \caption{ER图}
+    \label{fig:enter-label}
 \end{figure}
 
-ER 图中 defense\_score\_detail 是由答辩安排、教师、学生三方共同参与的复合实体——每条记录对应某位答辩委员对某位学生的独立评分和评语，委员打分的平均值即为答辩成绩，由 score\_view 视图通过子查询 \texttt{AVG(dsd.score)} 实时计算，符合 BCNF。系统辅助实体（notification、deadline、grade\_appeal、operation\_log）均通过外键与核心实体关联，完整 DDL 见附录 \ref{app:ddl}。
+ER 图中的“答辩评分明细”是由答辩安排、教师、学生三方共同参与的复合实体——每条记录对应某位答辩委员对某位学生的独立评分和评语，委员打分的平均值即为答辩成绩，由 score\_view 视图通过子查询 \texttt{AVG(dsd.score)} 实时计算，符合 BCNF。系统辅助实体（notification、deadline、grade\_appeal、operation\_log）均通过外键与核心实体关联，完整 DDL 见附录 \ref{app:ddl}。
 
+由于系统实体和关系数较多，ER图可能比较复杂，报告附上的ER图如果看不清的话，在最终提交的代码中附有高清的ER图大图。
 \newpage
 
 % ============================================================
@@ -275,7 +237,7 @@ ER 图中 defense\_score\_detail 是由答辩安排、教师、学生三方共�
 
 \subsection{数据库选型与总表清单}
 
-采用 \textbf{MySQL 8.x + InnoDB 引擎 + utf8mb4 字符集}，数据库名 \texttt{graduation\_mgmt}。选型理由：MySQL 8.x 支持 CTE、窗口函数和原生 JSON 类型，满足操作日志的 JSON 存储需求；InnoDB 提供行级锁、外键约束和事务支持，是选题审核中 \texttt{SELECT ... FOR UPDATE} 行级锁和原子事务的基础；utf8mb4 完整支持 Unicode（含 emoji），避免 utf8mb3 无法存储生僻汉字的问题。后端通过 \textbf{Flask-SQLAlchemy ORM + PyMySQL} 驱动连接（ORM 模型定义于 \texttt{backend/models.py}，连接池配置于 \texttt{backend/config.py:23--27}：基准连接数 10、最大溢出 20、预 PING 验证开启）。
+采用 \textbf{MySQL 8.x + InnoDB 引擎 + utf8mb4 字符集}。选型理由：MySQL 8.x 支持 CTE、窗口函数和原生 JSON 类型，满足操作日志的 JSON 存储需求；InnoDB 提供行级锁、外键约束和事务支持，是选题审核中 \texttt{SELECT ... FOR UPDATE} 行级锁和原子事务的基础；utf8mb4 完整支持 Unicode（含 emoji），避免 utf8mb3 无法存储生僻汉字的问题。后端通过 \textbf{Flask-SQLAlchemy ORM + PyMySQL} 驱动连接（ORM 模型定义于 \texttt{backend/models.py}，连接池配置于 \texttt{backend/config.py:23--27}：基准连接数 10、最大溢出 20、预 PING 验证开启）。
 
 {\small
 \begin{longtable}{p{0.6cm} p{4.2cm} p{4cm} p{6.5cm}}
@@ -1043,7 +1005,11 @@ MySQL 返回 affected rows → SQLAlchemy 确认 → \texttt{db.session.commit()
 
 \subsubsection{BCNF 范式演进：defense\_score 的三次设计迭代}
 
-成绩表的设计经历了三次重构，最终收敛到 BCNF。最初，score 表直接存储 defender\_score、final\_score 和 grade 三个字段，存在两重传递函数依赖——\texttt{\{supervisor\_score, reviewer\_score, defense\_score\} → final\_score → grade}，左侧三项分数不是超键，违反 BCNF；且 defender\_score 由多位答辩委员打分的平均值决定，每次有委员评分都需回写 \texttt{defense\_score = AVG(...)}，带来更新异常。第一次改进引入了 defender\_score\_detail 表，让每位答辩委员独立打分，通过 UNIQUE 约束 (arrangement\_id, teacher\_id, student\_id) 保证一人一条记录，但此时 defender\_score 仍作为冗余列保留在 score 表中，需通过 \texttt{\_recalc\_defense\_score()} 函数回写。第二次改进彻底修正了这一问题——从 score 表中完全移除 defender\_score 列及其 CHECK 约束，改为在 score\_view 视图中通过子查询 \texttt{AVG(dsd.score)} 实时计算（见附录 \ref{app:ddl}）；ORM 层同步将 Score 模型的 defender\_score Column 替换为 Python 方法 \texttt{defense\_score(self)}，同样实时查询 defender\_score\_detail 取平均值，所有引用处（admin.py 统计、exports.py 导出、前端成绩展示）统一改为调用方法。最终 score 表仅保留 2 项分项成绩和 3 项评语共 5 个业务字段，final\_score 和 grade 全部在视图中计算，任何委员评分更新后下次查询自动获得最新值，完全消除冗余和更新异常，符合 BCNF。
+成绩表的设计经历了三次重构，最终收敛到 BCNF。最初，score 表直接存储 defender\_score、final\_score 和 grade 三个字段，存在两重传递函数依赖——\texttt{\{supervisor\_score, reviewer\_score, defense\_score\} → final\_score → grade}，左侧三项分数不是超键，违反 BCNF（事实上由于出现了传递函数依赖，这个表甚至不满足3NF）；且 defender\_score 由多位答辩委员打分的平均值决定，每次有委员评分都需回写 \texttt{defense\_score = AVG(...)}，带来更新异常。
+
+第一次改进引入了 defender\_score\_detail 表，让每位答辩委员独立打分，通过 UNIQUE 约束 (arrangement\_id, teacher\_id, student\_id) 保证一人一条记录，但此时 defender\_score 仍作为冗余列保留在 score 表中，需通过 \texttt{\_recalc\_defense\_score()} 函数回写。
+
+第二次改进彻底修正了这一问题——从 score 表中完全移除 defender\_score 列及其 CHECK 约束，改为在 score\_view 视图中通过子查询 \texttt{AVG(dsd.score)} 实时计算（见附录 \ref{app:ddl}）；ORM 层同步将 Score 模型的 defender\_score Column 替换为 Python 方法 \texttt{defense\_score(self)}，同样实时查询 defender\_score\_detail 取平均值，所有引用处（admin.py 统计、exports.py 导出、前端成绩展示）统一改为调用方法。最终 score 表仅保留 2 项分项成绩和 3 项评语共 5 个业务字段，final\_score 和 grade 全部在视图中计算，任何委员评分更新后下次查询自动获得最新值，完全消除冗余和更新异常，符合 BCNF。
 
 
 \subsubsection{级联策略与逻辑删除}
