@@ -21,11 +21,11 @@ ADMIN_ACCOUNT = "admin"
 ADMIN_PASSWORD = "admin123"
 
 # 测试教师和学生账号（如果不存在，部分测试会跳过）
-TEST_TEACHER_ID = "T0001"
-TEST_TEACHER_PASSWORD = "teacher123"
+TEST_TEACHER_ID = "T2024001"
+TEST_TEACHER_PASSWORD = "admin123"
 
 TEST_STUDENT_ID = "202401001001"
-TEST_STUDENT_PASSWORD = "student123"
+TEST_STUDENT_PASSWORD = "admin123"
 
 
 def login(role: str, account: str, password: str) -> str | None:

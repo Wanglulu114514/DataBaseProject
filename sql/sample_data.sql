@@ -232,9 +232,10 @@ INSERT INTO application (student_id, topic_id, apply_time, status, reason) VALUE
 -- 课题11（quota=2）：沈芳 → 已通过
 ('202401001005', 11, NOW() - INTERVAL  6 DAY, '已通过', NULL),
 
--- 待确认
+-- 待确认（课题10 有 2 条，供并发审核测试使用）
 ('202401001006', 10, NOW() - INTERVAL 3 DAY, '待确认', NULL),
 ('202401002004', 3,  NOW() - INTERVAL 2 DAY, '待确认', NULL),
+('202401005002', 10, NOW() - INTERVAL 1 DAY, '待确认', NULL),
 
 -- 已拒绝
 ('202401003003', 11, NOW() - INTERVAL 4 DAY, '已拒绝', '学生信息安全基础薄弱，不适合入侵检测方向'),

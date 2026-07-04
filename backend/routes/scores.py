@@ -78,6 +78,16 @@ def update_score(student_id):
             db.session.rollback()
             score = Score.query.filter_by(student_id=student_id).first()
             if score is None: raise
+    # 分数范围校验（应用层兜底，避免 CHECK 约束抛 500）
+    for key in ("supervisor_score", "reviewer_score"):
+        if key in data and data[key] is not None:
+            try:
+                v = float(data[key])
+            except (TypeError, ValueError):
+                return jsonify({"msg": f"{key} 格式无效"}), 400
+            if v < 0 or v > 100:
+                return jsonify({"msg": f"{key} 应在 0-100 之间"}), 400
+
     if role == "teacher":
         tid = identity["id"]
         student = Student.query.get(student_id)
@@ -88,7 +98,6 @@ def update_score(student_id):
         if thesis and thesis.reviewer_id == tid:
             if "reviewer_score" in data: score.reviewer_score = data["reviewer_score"]
             if "reviewer_comment" in data: score.reviewer_comment = data["reviewer_comment"]
-        # defense_score 已从 score 表移除，由视图实时计算，不再支持直接写入
     elif role == "admin":
         from routes import _require_super_admin as _rsa
         if not _rsa(): return jsonify({"msg": "仅超级管理员可修改成绩"}), 403

@@ -10,7 +10,7 @@ class Config:
     MYSQL_HOST     = os.environ.get("MYSQL_HOST",     "localhost")
     MYSQL_PORT     = int(os.environ.get("MYSQL_PORT", 3306))
     MYSQL_USER     = os.environ.get("MYSQL_USER",     "root")
-    MYSQL_PASSWORD = os.environ.get("MYSQL_PASSWORD", "20060505Wzh")
+    MYSQL_PASSWORD = os.environ.get("MYSQL_PASSWORD", "please-replace-with-env-var")
     MYSQL_DB       = os.environ.get("MYSQL_DB",       "graduation_mgmt")
 
     SQLALCHEMY_DATABASE_URI = (
@@ -43,8 +43,11 @@ class Config:
     @classmethod
     def validate(cls):
         """启动时校验关键配置，弱密码给出警告"""
-        if cls.MYSQL_PASSWORD == "dev_db_pass_please_set_env":
-            _logger.warning("⚠ MYSQL_PASSWORD 使用默认弱密码，生产环境请通过环境变量设置。")
+        if cls.MYSQL_PASSWORD == "please-replace-with-env-var":
+            _logger.warning(
+                "⚠ MYSQL_PASSWORD 未通过环境变量设置，当前使用占位符。"
+                "请在项目根目录创建 .env 文件（参考 .env.example）或在系统中设置 MYSQL_PASSWORD 环境变量。"
+            )
         if cls.JWT_SECRET_KEY == "change_me_in_production":
             cls.JWT_SECRET_KEY = secrets.token_hex(32)
             _logger.warning(
