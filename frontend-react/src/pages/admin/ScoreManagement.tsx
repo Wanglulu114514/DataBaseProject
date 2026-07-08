@@ -19,7 +19,8 @@ export default function ScoreManagement() {
   const teachers = useData<Teacher[]>(getTeachers, []);
   const [err, setErr] = useState("");
   const [msg, setMsg] = useState("");
-  const [scoreVals, setScoreVals] = useState<Record<string, { sv: string; rv: string; dv: string }>>({});
+  const [scoreVals, setScoreVals] = useState<Record<string, { sv: string; rv: string }>>({});
+  const [search, setSearch] = useState("");
   const [autoAssigning, setAutoAssigning] = useState(false);
   const [autoAssignResults, setAutoAssignResults] = useState<{
     assigned: { thesis_id: number; student_id: string; student_name: string; reviewer_id: string; reviewer_name: string; reviewer_review_count: number }[];
@@ -66,7 +67,6 @@ export default function ScoreManagement() {
     const data: Partial<Score> = {};
     if (v.sv) data.supervisor_score = parseFloat(v.sv);
     if (v.rv) data.reviewer_score = parseFloat(v.rv);
-    if (v.dv) data.defense_score = parseFloat(v.dv);
     setErr(""); setMsg("");
     try {
       const r = await updateScore(studentId, data);
@@ -164,14 +164,34 @@ export default function ScoreManagement() {
 
       {/* 成绩录入 */}
       <Card>
-        <CardHeader><CardTitle>成绩录入</CardTitle></CardHeader>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <CardTitle>成绩录入</CardTitle>
+            <Input
+              placeholder="搜索学号或姓名..."
+              className="w-64"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+        </CardHeader>
         <CardContent>
           {!isSuper && (
             <Alert variant="destructive" className="mb-4">
               <AlertDescription>仅超级管理员可修改成绩，您当前无编辑权限</AlertDescription>
             </Alert>
           )}
-          {scores.data?.map((s) => (
+          {(() => {
+            const filtered = scores.data?.filter((s) => {
+              if (!search.trim()) return true;
+              const kw = search.trim().toLowerCase();
+              return (s.student_id?.toLowerCase().includes(kw)) ||
+                     (s.student_name?.toLowerCase().includes(kw));
+            }) ?? [];
+            if (filtered.length === 0) {
+              return <p className="text-gray-400 text-center py-4">{search ? "无匹配结果" : "暂无成绩数据"}</p>;
+            }
+            return filtered.map((s) => (
             <Card key={s.student_id} className="border mb-3">
               <CardContent className="pt-3">
                 <div className="flex items-center justify-between">
@@ -181,34 +201,40 @@ export default function ScoreManagement() {
                   <DefenseDetailToggle studentId={s.student_id} score={s} />
                 </div>
                 <div className="flex items-center gap-3 mt-2 flex-wrap">
-                  <Input type="number" min={0} max={100} step={0.5} placeholder="指导教师"
-                    className="w-24" size={1}
-                    disabled={!isSuper}
-                    value={isSuper ? (scoreVals[s.student_id]?.sv ?? s.supervisor_score?.toString() ?? "") : (s.supervisor_score?.toString() ?? "")}
-                    onChange={(e) => setScoreVals((p) => ({
-                      ...p, [s.student_id]: { ...p[s.student_id], sv: e.target.value }
-                    }))} />
-                  <Input type="number" min={0} max={100} step={0.5} placeholder="评阅教师"
-                    className="w-24" size={1}
-                    disabled={!isSuper}
-                    value={isSuper ? (scoreVals[s.student_id]?.rv ?? s.reviewer_score?.toString() ?? "") : (s.reviewer_score?.toString() ?? "")}
-                    onChange={(e) => setScoreVals((p) => ({
-                      ...p, [s.student_id]: { ...p[s.student_id], rv: e.target.value }
-                    }))} />
-                  <Input type="number" min={0} max={100} step={0.5} placeholder="答辩成绩"
-                    className="w-24" size={1}
-                    disabled={!isSuper}
-                    value={isSuper ? (scoreVals[s.student_id]?.dv ?? s.defense_score?.toString() ?? "") : (s.defense_score?.toString() ?? "")}
-                    onChange={(e) => setScoreVals((p) => ({
-                      ...p, [s.student_id]: { ...p[s.student_id], dv: e.target.value }
-                    }))} />
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-xs text-muted-foreground w-16">指导教师</span>
+                    <Input type="number" min={0} max={100} step={0.5}
+                      className="w-24" size={1}
+                      disabled={!isSuper}
+                      value={isSuper ? (scoreVals[s.student_id]?.sv ?? s.supervisor_score?.toString() ?? "") : (s.supervisor_score?.toString() ?? "")}
+                      onChange={(e) => setScoreVals((p) => ({
+                        ...p, [s.student_id]: { ...p[s.student_id], sv: e.target.value }
+                      }))} />
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-xs text-muted-foreground w-16">评阅教师</span>
+                    <Input type="number" min={0} max={100} step={0.5}
+                      className="w-24" size={1}
+                      disabled={!isSuper}
+                      value={isSuper ? (scoreVals[s.student_id]?.rv ?? s.reviewer_score?.toString() ?? "") : (s.reviewer_score?.toString() ?? "")}
+                      onChange={(e) => setScoreVals((p) => ({
+                        ...p, [s.student_id]: { ...p[s.student_id], rv: e.target.value }
+                      }))} />
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-xs text-muted-foreground w-16">答辩成绩</span>
+                    <span className="inline-flex items-center px-3 py-1.5 rounded-md border bg-muted/50 text-sm font-mono min-w-[6rem]">
+                      {s.defense_score ?? "-"}
+                    </span>
+                  </div>
                   {isSuper && (
                     <Button size="sm" onClick={() => saveScore(s.student_id)}>保存</Button>
                   )}
                 </div>
               </CardContent>
             </Card>
-          ))}
+          ));
+          })()}
         </CardContent>
       </Card>
     </div>

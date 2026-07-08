@@ -16,7 +16,7 @@ export default function TopicManagement() {
   const { data, loading, refresh } = useData<Topic[]>(() => getTopics(""), []);
   const [title, setTitle] = useState("");
   const [desc, setDesc] = useState("");
-  const [type, setType] = useState("工程类");
+  const [type, setType] = useState("工程型");
   const [quota, setQuota] = useState(1);
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
@@ -68,7 +68,7 @@ export default function TopicManagement() {
                 <Label>类型</Label>
                 <select value={type} onChange={(e) => setType(e.target.value)}
                   className="w-full rounded-md border px-3 py-2 text-sm">
-                  {["工程类", "研究类", "设计类", "其他"].map((t) => (
+                  {["应用型", "研究型", "设计型", "工程型", "其他"].map((t) => (
                     <option key={t} value={t}>{t}</option>
                   ))}
                 </select>

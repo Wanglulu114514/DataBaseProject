@@ -8,6 +8,42 @@ from routes import _identity, audit_log
 
 deadlines_bp = Blueprint("deadlines", __name__)
 
+# 环节排序：前一环节的截止日期不得晚于后一环节
+PHASE_ORDER = ["topic_selection", "proposal", "midterm", "thesis", "defense"]
+PHASE_RANK  = {p: i for i, p in enumerate(PHASE_ORDER)}
+
+
+def _validate_phase_order(phase: str, end_time: datetime, academic_year: str,
+                          exclude_id: int | None = None) -> str | None:
+    """校验环节截止日期顺序：前一环节 ≤ 后一环节，否则返回错误信息。"""
+    rank = PHASE_RANK.get(phase)
+    if rank is None:
+        return None  # 未知 phase 跳过校验
+
+    q = Deadline.query.filter_by(academic_year=academic_year)
+    if exclude_id is not None:
+        q = q.filter(Deadline.deadline_id != exclude_id)
+    others = q.all()
+
+    for other in others:
+        other_rank = PHASE_RANK.get(other.phase)
+        if other_rank is None:
+            continue
+        if other_rank < rank and other.end_time > end_time:
+            return (
+                f"「{other.phase}」环节在前，其截止日期"
+                f"（{other.end_time.strftime('%Y-%m-%d %H:%M')}）"
+                f"不得晚于「{phase}」的截止日期"
+            )
+        if other_rank > rank and end_time > other.end_time:
+            return (
+                f"「{phase}」环节在前，其截止日期"
+                f"（{end_time.strftime('%Y-%m-%d %H:%M')}）"
+                f"不得晚于「{other.phase}」的截止日期"
+                f"（{other.end_time.strftime('%Y-%m-%d %H:%M')}）"
+            )
+    return None
+
 
 @deadlines_bp.get("/deadlines")
 @jwt_required()
@@ -36,6 +72,9 @@ def create_deadline():
     end_dt = datetime.fromisoformat(end_time)
     if start_dt > end_dt:
         return jsonify({"msg": "开始时间不得晚于结束时间"}), 400
+    err = _validate_phase_order(phase, end_dt, academic_year)
+    if err:
+        return jsonify({"msg": err}), 400
     d = Deadline(
         phase=phase, academic_year=academic_year,
         start_time=start_dt,
@@ -66,6 +105,10 @@ def update_deadline(deadline_id):
     if d.start_time and d.end_time and d.start_time > d.end_time:
         db.session.rollback()
         return jsonify({"msg": "开始时间不得晚于结束时间"}), 400
+    err = _validate_phase_order(d.phase, d.end_time, d.academic_year, exclude_id=deadline_id)
+    if err:
+        db.session.rollback()
+        return jsonify({"msg": err}), 400
     audit_log("deadline.update", "deadline", str(deadline_id), {"fields": list(data.keys())})
     db.session.commit()
     return jsonify(d.to_dict()), 200

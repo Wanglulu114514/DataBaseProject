@@ -33,7 +33,11 @@ def create_topic():
     identity = _identity()
     if identity.get("role") != "teacher": return jsonify({"msg": "仅教师可发布课题"}), 403
     data = request.get_json(force=True)
-    t = Topic(title=data["title"], description=data.get("description"), type=data.get("type"), quota=data.get("quota", 1), teacher_id=identity["id"], academic_year=data.get("academic_year"))
+    valid_types = {"应用型", "研究型", "设计型", "工程型", "其他"}
+    topic_type = data.get("type")
+    if topic_type and topic_type not in valid_types:
+        return jsonify({"msg": f"无效的课题类型「{topic_type}」，可选值：{', '.join(sorted(valid_types))}"}), 400
+    t = Topic(title=data["title"], description=data.get("description"), type=topic_type, quota=data.get("quota", 1), teacher_id=identity["id"], academic_year=data.get("academic_year"))
     db.session.add(t)
     db.session.flush()
     from routes.notifications import send_to_admins
@@ -54,8 +58,12 @@ def update_topic(topic_id):
     if role == "teacher" and t.teacher_id != identity["id"]: return jsonify({"msg": "无权限"}), 403
     if role not in ("teacher", "admin"): return jsonify({"msg": "无权限"}), 403
     data = request.get_json(force=True)
+    valid_types = {"应用型", "研究型", "设计型", "工程型", "其他"}
     for field in ("title", "description", "type", "quota"):
-        if field in data: setattr(t, field, data[field])
+        if field in data:
+            if field == "type" and data[field] not in valid_types:
+                return jsonify({"msg": f"无效的课题类型「{data[field]}」，可选值：{', '.join(sorted(valid_types))}"}), 400
+            setattr(t, field, data[field])
     if role == "admin" and "status" in data:
         t.status = data["status"]
         if data["status"] == "已发布" and t.publish_time is None: t.publish_time = datetime.utcnow()

@@ -634,4 +634,128 @@ BEGIN
     END IF;
 END//
 
+-- ── deadline 环节顺序校验 ──
+-- 确保同一学年内，前一个环节的截止日期不晚于后一个环节
+-- 环节顺序: topic_selection(1) < proposal(2) < midterm(3) < thesis(4) < defense(5)
+DROP TRIGGER IF EXISTS trg_deadline_bi;
+DROP TRIGGER IF EXISTS trg_deadline_bu;
+
+CREATE TRIGGER trg_deadline_bi BEFORE INSERT ON deadline
+FOR EACH ROW
+BEGIN
+    DECLARE _phase_order INT;
+    DECLARE _other_end   DATETIME;
+    DECLARE _other_phase VARCHAR(64);
+    SET _phase_order = CASE NEW.phase
+        WHEN 'topic_selection' THEN 1
+        WHEN 'proposal'        THEN 2
+        WHEN 'midterm'         THEN 3
+        WHEN 'thesis'          THEN 4
+        WHEN 'defense'         THEN 5
+        ELSE 0
+    END;
+    IF _phase_order = 0 THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = '无效的阶段标识(phase)';
+    END IF;
+
+    -- 检查：前面环节的截止日期不能晚于当前
+    SELECT d.end_time, d.phase INTO _other_end, _other_phase
+        FROM deadline d
+        WHERE d.academic_year = NEW.academic_year
+          AND CASE d.phase
+                WHEN 'topic_selection' THEN 1
+                WHEN 'proposal'        THEN 2
+                WHEN 'midterm'         THEN 3
+                WHEN 'thesis'          THEN 4
+                WHEN 'defense'         THEN 5
+              END < _phase_order
+          AND d.end_time > NEW.end_time
+        LIMIT 1;
+    IF _other_end IS NOT NULL THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = CONCAT('截止日期顺序错误：「', _other_phase, '」环节在前，其截止日期不得晚于「', NEW.phase, '」');
+    END IF;
+
+    -- 检查：当前环节的截止日期不能晚于后面环节
+    SELECT d.end_time, d.phase INTO _other_end, _other_phase
+        FROM deadline d
+        WHERE d.academic_year = NEW.academic_year
+          AND CASE d.phase
+                WHEN 'topic_selection' THEN 1
+                WHEN 'proposal'        THEN 2
+                WHEN 'midterm'         THEN 3
+                WHEN 'thesis'          THEN 4
+                WHEN 'defense'         THEN 5
+              END > _phase_order
+          AND NEW.end_time > d.end_time
+        LIMIT 1;
+    IF _other_end IS NOT NULL THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = CONCAT('截止日期顺序错误：「', NEW.phase, '」环节在前，其截止日期不得晚于「', _other_phase, '」');
+    END IF;
+END//
+
+CREATE TRIGGER trg_deadline_bu BEFORE UPDATE ON deadline
+FOR EACH ROW
+BEGIN
+    DECLARE _phase_order INT;
+    DECLARE _other_end   DATETIME;
+    DECLARE _other_phase VARCHAR(64);
+    -- 仅当 end_time、phase 或 academic_year 变更时校验
+    IF NEW.end_time = OLD.end_time AND NEW.phase = OLD.phase AND NEW.academic_year = OLD.academic_year THEN
+        -- 无变化，跳过校验
+        BEGIN END;
+    ELSE
+        SET _phase_order = CASE NEW.phase
+            WHEN 'topic_selection' THEN 1
+            WHEN 'proposal'        THEN 2
+            WHEN 'midterm'         THEN 3
+            WHEN 'thesis'          THEN 4
+            WHEN 'defense'         THEN 5
+            ELSE 0
+        END;
+        IF _phase_order = 0 THEN
+            SIGNAL SQLSTATE '45000'
+                SET MESSAGE_TEXT = '无效的阶段标识(phase)';
+        END IF;
+
+        SELECT d.end_time, d.phase INTO _other_end, _other_phase
+            FROM deadline d
+            WHERE d.academic_year = NEW.academic_year
+              AND d.deadline_id != NEW.deadline_id
+              AND CASE d.phase
+                    WHEN 'topic_selection' THEN 1
+                    WHEN 'proposal'        THEN 2
+                    WHEN 'midterm'         THEN 3
+                    WHEN 'thesis'          THEN 4
+                    WHEN 'defense'         THEN 5
+                  END < _phase_order
+              AND d.end_time > NEW.end_time
+            LIMIT 1;
+        IF _other_end IS NOT NULL THEN
+            SIGNAL SQLSTATE '45000'
+                SET MESSAGE_TEXT = CONCAT('截止日期顺序错误：「', _other_phase, '」环节在前，其截止日期不得晚于「', NEW.phase, '」');
+        END IF;
+
+        SELECT d.end_time, d.phase INTO _other_end, _other_phase
+            FROM deadline d
+            WHERE d.academic_year = NEW.academic_year
+              AND d.deadline_id != NEW.deadline_id
+              AND CASE d.phase
+                    WHEN 'topic_selection' THEN 1
+                    WHEN 'proposal'        THEN 2
+                    WHEN 'midterm'         THEN 3
+                    WHEN 'thesis'          THEN 4
+                    WHEN 'defense'         THEN 5
+                  END > _phase_order
+              AND NEW.end_time > d.end_time
+            LIMIT 1;
+        IF _other_end IS NOT NULL THEN
+            SIGNAL SQLSTATE '45000'
+                SET MESSAGE_TEXT = CONCAT('截止日期顺序错误：「', NEW.phase, '」环节在前，其截止日期不得晚于「', _other_phase, '」');
+        END IF;
+    END IF;
+END//
+
 DELIMITER ;

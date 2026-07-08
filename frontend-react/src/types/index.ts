@@ -71,7 +71,7 @@ export interface Topic {
   topic_id: number;
   title: string;
   description: string;
-  type: string;        // "工程类" | "研究类" | "设计类" | "其他"
+  type: string;        // "应用型" | "研究型" | "设计型" | "工程型" | "其他"
   quota: number;
   status: string;      // "待审核" | "已发布" | "已完结"
   teacher_name: string;
