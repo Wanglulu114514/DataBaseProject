@@ -8020,3 +8020,14 @@ sqlalchemy.exc.IntegrityError: (pymysql.err.IntegrityError) (1062, "Duplicate en
 2026-07-08 20:57:54 | WARNING  | app | ⚠ JWT_SECRET_KEY 未设置，已自动生成随机密钥（d2168625...）。生产环境请通过环境变量 JWT_SECRET_KEY 固定设置。
 2026-07-08 20:57:54 | INFO     | app | Flask 应用启动，共注册 101 条路由
 2026-07-08 20:57:54 | WARNING  | werkzeug |  * Debugger is active!
+2026-07-08 22:09:33 | WARNING  | app | ⚠ MYSQL_PASSWORD 未通过环境变量设置，当前使用占位符。请在项目根目录创建 .env 文件（参考 .env.example）或在系统中设置 MYSQL_PASSWORD 环境变量。
+2026-07-08 22:09:33 | WARNING  | app | ⚠ JWT_SECRET_KEY 未设置，已自动生成随机密钥（7db05c66...）。生产环境请通过环境变量 JWT_SECRET_KEY 固定设置。
+2026-07-08 22:09:34 | INFO     | app | Flask 应用启动，共注册 101 条路由
+2026-07-08 22:09:35 | WARNING  | app | ⚠ MYSQL_PASSWORD 未通过环境变量设置，当前使用占位符。请在项目根目录创建 .env 文件（参考 .env.example）或在系统中设置 MYSQL_PASSWORD 环境变量。
+2026-07-08 22:09:35 | WARNING  | app | ⚠ JWT_SECRET_KEY 未设置，已自动生成随机密钥（c1e3687a...）。生产环境请通过环境变量 JWT_SECRET_KEY 固定设置。
+2026-07-08 22:09:35 | INFO     | app | Flask 应用启动，共注册 101 条路由
+2026-07-08 22:09:35 | WARNING  | werkzeug |  * Debugger is active!
+2026-07-08 22:11:47 | WARNING  | app | ⚠ MYSQL_PASSWORD 未通过环境变量设置，当前使用占位符。请在项目根目录创建 .env 文件（参考 .env.example）或在系统中设置 MYSQL_PASSWORD 环境变量。
+2026-07-08 22:11:47 | WARNING  | app | ⚠ JWT_SECRET_KEY 未设置，已自动生成随机密钥（b927bab5...）。生产环境请通过环境变量 JWT_SECRET_KEY 固定设置。
+2026-07-08 22:11:47 | INFO     | app | Flask 应用启动，共注册 101 条路由
+2026-07-08 22:11:47 | WARNING  | werkzeug |  * Debugger is active!
